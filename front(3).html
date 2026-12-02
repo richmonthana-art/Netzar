@@ -157,7 +157,6 @@
       .maps-link { min-height: 44px; }
     }
   </style>
-  
 </head>
 <body>
   <main>
@@ -184,24 +183,11 @@
           <input name="facebook" type="text" placeholder="(optional)" autocomplete="off">
         </label>
         <label class="field">Location
-  <div class="location-entry">
-    <input
-      id="profile-location"
-      name="location"
-      type="text"
-      placeholder="Enter a place or address"
-      autocomplete="street-address"
-      required
-      readonly="false"
-      onpaste="event.stopPropagation()"
-      oncopy="event.stopPropagation()"
-      oncut="event.stopPropagation()"
-    >
-  </div>
-</label>
-            <a class="maps-link" id="google-maps-link" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Google Maps</a>
+          <div class="location-entry">
+            <input id="profile-location" name="location" type="url" inputmode="url" placeholder="Paste your Google Maps shared link here" autocomplete="url" spellcheck="false" required>
+            <a class="maps-link" id="google-maps-link" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Open Google Maps</a>
           </div>
-          <span class="maps-hint">Enter your location, then open Google Maps to find or confirm the place.</span>
+          <span class="maps-hint">In Google Maps, open the location → Share → Copy link. Return here and paste that link.</span>
         </label>
         <div class="form-actions">
           <button class="submit-profile" type="submit">Create profile</button>
@@ -290,8 +276,24 @@
         return 'NZP-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 9).toUpperCase();
       }
       function updateMapsLink() {
-        const place = locationInput.value.trim();
-        mapsLink.href = place ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place) : 'https://www.google.com/maps';
+        // The user pastes the original Google Maps share URL. Keep it intact;
+        // do not turn it into a search query or try to decode its coordinates.
+        mapsLink.href = 'https://www.google.com/maps';
+        const value = locationInput.value.trim();
+        if (!value) {
+          locationInput.setCustomValidity('Paste a Google Maps shared location link.');
+          return;
+        }
+        try {
+          const parsed = new URL(value);
+          const host = parsed.hostname.toLowerCase();
+          const isGoogleMaps = host === 'maps.app.goo.gl' || host === 'goo.gl' ||
+            host === 'maps.google.com' || host === 'google.com' ||
+            host.endsWith('.google.com');
+          locationInput.setCustomValidity(isGoogleMaps ? '' : 'Please paste a link copied from Google Maps (for example, maps.app.goo.gl).');
+        } catch (_) {
+          locationInput.setCustomValidity('Please paste a valid Google Maps share link.');
+        }
       }
       function profilePayload(profile) {
         return JSON.stringify({ app: 'NETZAR', type: 'profile-reference', profileId: profile.profileId });
@@ -329,6 +331,7 @@
       }
 
       locationInput.addEventListener('input', updateMapsLink);
+      locationInput.addEventListener('change', updateMapsLink);
       updateMapsLink();
       profileButton.addEventListener('click', openProfilePopup);
       closeButton.addEventListener('click', closeProfilePopup);
