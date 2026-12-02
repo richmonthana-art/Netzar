@@ -1,0 +1,584 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NETZAR SHARE</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.0.4/tesseract.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+
+:root{--ink:#101a2c;--yellow:#ffe52b;--green:#168b59;--blue:#1010ed;--soft:#f5f7fb;--line:#dfe3eb}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#fff;color:var(--ink);font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;overflow-x:hidden}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px clamp(16px,5vw,64px);gap:14px;flex-wrap:wrap;background:#fff;border-bottom:2px solid var(--ink)}
+.brand{font-size:25px;font-weight:1000;letter-spacing:2px;color:var(--ink)}
+.brand span{color:var(--green)}
+.header-actions{display:flex;gap:10px;flex-wrap:wrap}
+button{border:2px solid var(--ink);border-radius:999px;padding:12px 18px;font:inherit;font-weight:900;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}
+button:hover{transform:translateY(-2px);box-shadow:0 4px 0 rgba(16,26,44,.16)}
+.yellow{background:var(--yellow);color:var(--ink)}
+.blue{background:var(--blue);color:#fff}
+.green{background:var(--green);color:#fff}
+.gray{background:#eef1f6;color:var(--ink)}
+main{max-width:1100px;margin:35px auto;padding:0 20px}
+.heading{text-align:center;margin-bottom:28px}
+.heading h1{font-size:clamp(28px,4vw,42px);font-weight:1000;letter-spacing:.3px;margin:0 0 8px;color:var(--ink)}
+.heading p{color:#687386;margin:0}
+.workspace{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.panel{background:#fff;border:3px solid var(--ink);border-radius:25px;padding:23px;min-width:0;box-shadow:0 8px 0 rgba(16,26,44,.08)}
+.panel h2{font-size:19px;color:var(--ink);margin:0 0 18px;font-weight:1000;letter-spacing:.5px}
+.preview{width:100%;height:280px;border:2px dashed #aeb6c5;border-radius:20px;background:var(--soft);display:flex;align-items:center;justify-content:center;overflow:hidden;color:#687386;text-align:center;padding:10px}
+.preview img{width:100%;height:100%;object-fit:contain}
+input[type=file]{display:none}
+.left-actions{display:grid;gap:10px;margin-top:15px}
+.left-actions label,.left-actions button{display:block;width:100%;text-align:center;padding:14px;border-radius:999px;font-weight:1000;cursor:pointer}
+.image-label{background:var(--yellow);border:2px solid var(--ink);color:var(--ink)}
+.status{min-height:24px;color:var(--green);font-size:13px;font-weight:800;margin-top:12px}
+.field-label{display:block;font-weight:900;margin:17px 0 8px}
+input[type=text]{width:100%;padding:14px;border-radius:14px;border:2px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:16px;outline:none}
+input[type=text]:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(16,16,237,.1)}
+.reference-display{background:var(--soft);border:2px solid var(--line);border-radius:14px;padding:15px;min-height:49px;overflow-wrap:anywhere;color:var(--ink);font-weight:800}
+.action-stack{display:grid;gap:10px;margin-top:18px}
+.action-stack button{width:100%;padding:15px}
+.modal{display:none;position:fixed;inset:0;background:rgba(12,20,35,.42);z-index:1000;align-items:center;justify-content:center;padding:15px}
+.modal.show{display:flex}
+.modal-box{background:#fff;border:3px solid var(--ink);border-radius:25px;width:100%;max-width:460px;max-height:90vh;overflow:auto;padding:27px;position:relative;text-align:center;box-shadow:0 12px 0 rgba(16,26,44,.16)}
+.close{position:absolute;top:10px;right:12px;background:transparent;color:var(--ink);border:0;width:38px;height:38px;padding:0;font-size:27px;box-shadow:none}
+.close:hover{box-shadow:none;background:#f1f3f7}
+.modal-box h2{color:var(--ink);font-size:26px;font-weight:1000;margin:5px 35px 12px 0}
+#qrOutput{background:#fff;padding:15px;border:2px solid var(--line);border-radius:18px;width:max-content;max-width:100%;margin:20px auto;min-height:100px;display:flex;align-items:center;justify-content:center}
+#qrOutput img,#qrOutput canvas{max-width:100%;height:auto}
+.details,.text-output{background:var(--soft);border:2px solid var(--line);padding:13px;border-radius:15px;text-align:left;overflow-wrap:anywhere;line-height:1.7;white-space:pre-wrap;color:var(--ink)}
+.details strong{color:var(--green)}
+.modal-action{width:100%;margin-top:12px;background:var(--yellow);color:var(--ink)}
+.secondary{width:100%;margin-top:9px;background:#eef1f6;color:var(--ink)}
+.record{background:var(--soft);border:2px solid var(--line);border-radius:16px;padding:14px;margin-top:12px;text-align:left;overflow-wrap:anywhere;color:var(--ink)}
+.record strong{color:var(--green)}
+.record-actions{display:flex;gap:8px;margin-top:12px}
+.record-actions button{flex:1}
+footer{text-align:center;padding:30px;color:#687386;font-size:12px;font-weight:700}
+@media(max-width:750px){.workspace{grid-template-columns:1fr}.preview{height:240px}main{margin:25px auto}.panel{padding:18px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+
+</style>
+<style>
+#netzarInBetween {
+  position: fixed;
+  inset: 0;
+  z-index: 999999;
+  background: rgba(0,0,0,.25);
+}
+
+#netzarInBetween[hidden] {
+  display: none;
+}
+
+#netzarInBetween .between-card {
+  position: absolute;
+  top: 100px;
+  left: 30%;
+  width: 340px;
+  background: white;
+  border: 3px solid #17243b;
+  border-radius: 18px;
+  box-shadow: 0 12px 35px #0005;
+}
+
+.between-head {
+  background: #ffd52a;
+  padding: 12px;
+  display: flex;
+  justify-content: space-between;
+  cursor: move;
+  font-weight: 900;
+}
+
+.between-body {
+  padding: 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.netzar-inbetween-btn {
+  background: #ffd52a;
+  color: #17243b;
+  border: 2px solid #17243b;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-weight: 900;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">NETZAR <span>SHARE</span></div>
+  <div class="header-actions">
+    <button class="yellow" onclick="openQRLibrary()">QR</button>
+    <button class="green" onclick="openWhatsApp()">SEND IN WHATSAPP</button>
+  </div>
+</header>
+
+<main>
+  <div class="heading">
+    <h1>REFERENCE SHARE</h1>
+    <p>Scan references, read QR codes and save your records.</p>
+  </div>
+
+  <div class="workspace">
+    <section class="panel">
+      <h2>IMAGE SCANNER</h2>
+      <div class="preview" id="preview"><span>Your imported image will appear here</span></div>
+
+      <div class="left-actions">
+        <label class="image-label" for="importImage">IMAGE</label>
+        <input id="importImage" type="file" accept="image/*">
+
+      </div>
+      <div class="status" id="scanStatus">Waiting for an image...</div>
+    </section>
+
+    <section class="panel">
+      <h2>REFERENCE DETAILS</h2>
+      <label class="field-label">REFERENCE NUMBER</label>
+      <div class="reference-display" id="referenceDisplay">No reference detected yet</div>
+
+
+      <label class="field-label" for="entryCode">ENTRY CODE</label>
+      <input id="entryCode" type="text" placeholder="Enter code manually" autocomplete="off">
+
+      <div class="action-stack">
+        <button class="yellow" onclick="saveCurrent()">SAVE</button>
+        <button class="gray" onclick="clearForm()">CLEAR</button>
+        <button class="blue" onclick="openTextOnly()">TEXT ONLY</button>
+      </div>
+      <div class="status" id="saveStatus"></div>
+    </section>
+  </div>
+</main>
+
+<footer>NETZAR SHARE · REFERENCE MANAGEMENT</footer>
+<div id="hiddenScanner" style="display:none"></div>
+
+<div class="modal" id="qrModal">
+ <div class="modal-box">
+  <button class="close" onclick="closeModal('qrModal')">×</button>
+  <h2 id="qrHeading">YOUR QR CODE</h2>
+  <p id="qrMessage"></p>
+  <div id="qrOutput"></div>
+  <div class="details">
+   <div><strong>Reference:</strong> <span id="qrReference"></span></div>
+   <div><strong>Entry Code:</strong> <span id="qrEntryCode"></span></div>
+  </div>
+  <button class="modal-action" onclick="saveToLibrary()">SAVE TO LIBRARY</button>
+  <button class="secondary" onclick="closeModal('qrModal')">CLOSE</button>
+  <div class="status" id="libraryStatus"></div>
+ </div>
+</div>
+
+<div class="modal" id="textModal">
+ <div class="modal-box">
+  <button class="close" onclick="closeModal('textModal')">×</button>
+  <h2>TEXT ONLY</h2>
+  <div class="text-output" id="textOutput"></div>
+  <button class="modal-action" onclick="saveTextToLibrary()">SAVE TEXT TO LIBRARY</button>
+  <button class="secondary" onclick="copyText()">COPY TEXT</button>
+  <button class="secondary" onclick="closeModal('textModal')">CLOSE</button>
+  <div class="status" id="textStatus"></div>
+ </div>
+</div>
+
+<div class="modal" id="libraryModal">
+ <div class="modal-box">
+  <button class="close" onclick="closeModal('libraryModal')">×</button>
+  <h2>SAVED LIBRARY</h2>
+  <div id="libraryList"></div>
+ </div>
+</div>
+
+<div class="modal" id="sendChoiceModal">
+ <div class="modal-box">
+  <button class="close" onclick="closeModal('sendChoiceModal')">×</button>
+  <h2>SEND SAVED RECORD</h2>
+  <p id="sendChoiceDescription">Choose what you want to share.</p>
+  <button class="modal-action" onclick="sendSavedText()">SEND TEXT</button>
+  <button class="secondary" onclick="sendSavedQR()">SEND QR CODE</button>
+  <div class="status" id="sendStatus"></div>
+ </div>
+</div>
+
+
+<script>
+let currentRecord=null;
+let currentQRIsOriginal=false;
+let currentTextRecord=null;
+let selectedSendRecord=null;
+
+const $=id=>document.getElementById(id);
+function getLibrary(){try{return JSON.parse(localStorage.getItem("netzarShareLibrary")||"[]")}catch(e){return[]}}
+function setLibrary(records){localStorage.setItem("netzarShareLibrary",JSON.stringify(records))}
+function openModal(id){$(id).classList.add("show")}
+function closeModal(id){$(id).classList.remove("show")}
+
+function parseQRData(value){
+ try{
+  const data=JSON.parse(value);
+  if(data&&typeof data==="object"){
+   const reference=data.reference||data.ref||data.referenceNumber||"";
+   const entryCode=data.entryCode||data.code||data.entry_code||"";
+   if(reference||entryCode)return{reference:String(reference),entryCode:String(entryCode),raw:value};
+  }
+ }catch(e){}
+ const ref=value.match(/(?:reference|ref)\s*(?:number|no\.?|#)?\s*[:= -]\s*([A-Z0-9\/-]+)/i);
+ const code=value.match(/(?:entry\s*code|code)\s*[:= -]\s*([A-Z0-9\/-]+)/i);
+ if(ref||code)return{reference:ref?ref[1]:"",entryCode:code?code[1]:"",raw:value};
+ return null;
+}
+function findReference(text){
+ // OCR can return the whole receipt as one long line or split the label
+ // across several lines, so normalise whitespace before looking for the code.
+ const normalised=String(text||"").replace(/[\r\n\t]+/g," ").replace(/\s+/g," ").trim();
+ const patterns=[
+  /\breference\s*(?:number|no\.?|#)?\s*[:：=\-]?\s*([A-Z0-9][A-Z0-9\-\/]{3,})/i,
+  /\bref\s*(?:number|no\.?|#)?\s*[:：=\-]?\s*([A-Z0-9][A-Z0-9\-\/]{3,})/i
+ ];
+ for(const pattern of patterns){
+  const match=normalised.match(pattern);
+  if(match && /\d/.test(match[1])) return match[1].trim();
+ }
+ return "";
+}
+async function decodeImage(file){
+ const scanner=new Html5Qrcode("hiddenScanner");
+ try{const value=await scanner.scanFile(file,true);try{await scanner.clear()}catch(e){}return value}
+ catch(e){try{await scanner.clear()}catch(err){}return""}
+}
+function fileToDataURL(file){
+ return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||""));reader.onerror=reject;reader.readAsDataURL(file)});
+}
+async function readImage(file){
+ const decoded=await decodeImage(file);
+ if(decoded){
+  const parsed=parseQRData(decoded);
+  return{type:"qr",reference:parsed?.reference||findReference(decoded),entryCode:parsed?.entryCode||"",raw:decoded};
+ }
+ const result=await Tesseract.recognize(file,"eng");
+ const text=(result.data.text||"").trim();
+ const reference=findReference(text);
+ // Ordinary images show ONLY the reference code. Do not expose the OCR receipt text.
+ return{type:"image",reference,entryCode:"",raw:reference};
+}
+
+let currentOriginalQRData="";
+let currentDecodedQRText="";
+let currentScannedInfo="";
+$("importImage").addEventListener("change",async e=>{
+ const file=e.target.files[0];if(!file)return;
+ const imgURL=URL.createObjectURL(file);
+ $("preview").innerHTML="";
+ const img=document.createElement("img");img.src=imgURL;$("preview").appendChild(img);
+ $("scanStatus").textContent="Scanning image...";
+ $("referenceDisplay").textContent="Scanning...";
+ $("entryCode").value="";
+ currentRecord=null;currentOriginalQRData="";currentDecodedQRText="";currentScannedInfo="";
+ currentQRIsOriginal=false;
+ try{
+  const result=await readImage(file);
+  currentScannedInfo=result.raw||"";
+  $("referenceDisplay").textContent=result.reference||"No reference number detected";
+  // QR scans retain their complete payload and automatically populate the
+  // recognised reference and entry-code fields. Image/OCR scans populate
+  // only the reference number.
+  $("entryCode").value=result.type==="qr"?(result.entryCode||""):"";
+  if(result.type==="qr"){
+   currentQRIsOriginal=true;
+   currentDecodedQRText=result.raw||"";
+   currentOriginalQRData=await fileToDataURL(file);
+   $("scanStatus").textContent="QR code scanned. Its information has been filled in below.";
+  }else{
+   $("scanStatus").textContent=result.reference?"Image scanned. Reference number detected.":"No reference number found in this image.";
+  }
+ }catch(err){console.error(err);$("scanStatus").textContent="Could not read image."}
+});
+
+function makeRecord(reference,entryCode,type,qrPayload="",qrImage="",savedInfo=""){
+ return{id:Date.now().toString()+Math.random().toString(16).slice(2),reference,entryCode,type,qrPayload,qrImage,savedInfo,createdAt:new Date().toISOString()};
+}
+function saveCurrent(){
+ const reference=$("referenceDisplay").textContent.trim();
+ const entryCode=$("entryCode").value.trim();
+ const validReference=reference&&reference!=="No reference detected"&&reference!=="No reference number detected"&&reference!=="Scanning...";
+ if(!validReference&&!currentScannedInfo){alert("Import an image with readable text or a QR code first.");return}
+ if(!entryCode&&!currentScannedInfo){alert("Enter the entry code first.");$("entryCode").focus();return}
+ if(currentQRIsOriginal&&currentOriginalQRData){
+  currentRecord=makeRecord(validReference?reference:"",entryCode,"original-qr",currentDecodedQRText,currentOriginalQRData,currentScannedInfo);
+  showOriginalQR(currentRecord);
+ }else{
+  // Every QR generated by NETZAR stores BOTH field values in its payload,
+  // so selecting that QR from the library can restore the fields later.
+  const payload=JSON.stringify({app:"NETZAR SHARE",type:"reference",reference:validReference?reference:"",entryCode});
+  currentRecord=makeRecord(validReference?reference:"",entryCode,"generated-qr",payload,"",currentScannedInfo);
+  showGeneratedQR(currentRecord);
+ }
+}
+function showOriginalQR(record){
+ $("qrHeading").textContent="SCANNED QR CODE";
+ $("qrMessage").textContent="Original QR image shown. No new QR has been generated.";
+ $("qrOutput").innerHTML="";
+ const img=document.createElement("img");img.src=record.qrImage;img.style.maxWidth="230px";img.alt="Original QR code";$("qrOutput").appendChild(img);
+ fillQRDetails(record);openModal("qrModal");
+}
+function showGeneratedQR(record){
+ $("qrHeading").textContent="YOUR NEW QR CODE";
+ $("qrMessage").textContent="New QR created with both values.";
+ $("qrOutput").innerHTML="";
+ new QRCode($("qrOutput"),{text:record.qrPayload,width:230,height:230,colorDark:"#071a35",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});
+ fillQRDetails(record);openModal("qrModal");
+}
+function fillQRDetails(record){
+ $("qrReference").textContent=record.reference;
+ $("qrEntryCode").textContent=record.entryCode;
+ $("libraryStatus").textContent="";
+}
+function saveToLibrary(){
+ if(!currentRecord)return;
+ const records=getLibrary();
+ if(records.some(r=>r.reference===currentRecord.reference&&r.entryCode===currentRecord.entryCode&&r.type===currentRecord.type&&(r.savedInfo||"")=== (currentRecord.savedInfo||""))){
+  $("libraryStatus").textContent="Already saved in your library.";return;
+ }
+ records.unshift(currentRecord);setLibrary(records);
+ $("libraryStatus").textContent="Saved successfully to your library.";
+}
+function openTextOnly(){
+ const reference=$("referenceDisplay").textContent.trim(),entryCode=$("entryCode").value.trim();
+ const validReference=reference&&reference!=="No reference detected"&&reference!=="No reference number detected"&&reference!=="Scanning...";
+ if(!validReference&&!currentScannedInfo){alert("Scan an image or QR code first.");return}
+ currentTextRecord=makeRecord(validReference?reference:"",entryCode,"text","","",currentScannedInfo);
+ $("textOutput").textContent=recordText(currentTextRecord);
+ $("textStatus").textContent="";openModal("textModal");
+}
+function saveTextToLibrary(){
+ if(!currentTextRecord)return;
+ const records=getLibrary();
+ if(!records.some(r=>r.reference===currentTextRecord.reference&&r.entryCode===currentTextRecord.entryCode&&r.type==="text")){records.unshift(currentTextRecord);setLibrary(records)}
+ $("textStatus").textContent="Text saved to library.";
+}
+async function copyText(){
+ try{await navigator.clipboard.writeText($("textOutput").textContent);$("textStatus").textContent="Copied."}
+ catch(e){$("textStatus").textContent="Clipboard unavailable."}
+}
+
+function openQRLibrary(){openLibrary()}
+function recordText(r){
+ const lines=["NETZAR SHARE"];
+ if(r.savedInfo)lines.push("Scanned Information:\n"+r.savedInfo);
+ if(r.reference)lines.push("Reference: "+r.reference);
+ if(r.entryCode)lines.push("Entry Code: "+r.entryCode);
+ return lines.join("\n\n");
+}
+function recordQrPayload(r){return r.qrPayload||recordText(r)}
+function createQrDataURL(record){
+ if(record.type==="original-qr"&&record.qrImage&&record.qrImage.startsWith("data:"))return Promise.resolve(record.qrImage);
+ return new Promise((resolve,reject)=>{
+  const holder=document.createElement("div");holder.style.cssText="position:fixed;left:-10000px;top:0";document.body.appendChild(holder);
+  try{
+   new QRCode(holder,{text:recordQrPayload(record),width:260,height:260,colorDark:"#071a35",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});
+   const canvas=holder.querySelector("canvas"),img=holder.querySelector("img");
+   const data=canvas?canvas.toDataURL("image/png"):img?.src;holder.remove();
+   if(data)resolve(data);else reject(new Error("QR image could not be created."));
+  }catch(error){holder.remove();reject(error)}
+ });
+}
+function openLibrary(){
+ const records=getLibrary(),list=$("libraryList");list.innerHTML="";
+ if(!records.length)list.innerHTML='<div class="empty">Your library is empty.</div>';
+ records.forEach(r=>{
+  const item=document.createElement("div");item.className="record";
+  const title=document.createElement("strong");title.textContent=r.type==="text"?"SAVED TEXT":r.type==="original-qr"?"SAVED QR CODE":"SAVED RECORD";
+  const readable=document.createElement("div");readable.className="details";readable.style.marginTop="10px";readable.textContent=recordText(r);
+  const qrWrap=document.createElement("div");qrWrap.style.cssText="background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px;text-align:center;";
+  const qrLabel=document.createElement("div");qrLabel.textContent="QR CODE";qrLabel.style.cssText="font-weight:900;color:var(--green);margin-bottom:8px;";
+  const qrImage=document.createElement("img");qrImage.alt="Saved record QR code";qrImage.style.cssText="width:180px;height:180px;object-fit:contain;max-width:100%;";
+  if(r.type==="original-qr"&&r.qrImage&&r.qrImage.startsWith("data:"))qrImage.src=r.qrImage;
+  else createQrDataURL(r).then(src=>{qrImage.src=src}).catch(()=>{qrImage.alt="QR code could not be displayed"});
+  qrWrap.append(qrLabel,qrImage);
+  const actions=document.createElement("div");actions.className="record-actions";
+  const send=document.createElement("button");send.className="green";send.textContent="SEND";send.onclick=()=>openSendChoice(r);
+  const view=document.createElement("button");view.className="yellow";view.textContent="VIEW";view.onclick=()=>viewSaved(r);
+  const del=document.createElement("button");del.className="gray";del.textContent="DELETE";del.onclick=()=>{if(confirm("Delete this record?")){setLibrary(getLibrary().filter(x=>x.id!==r.id));openLibrary()}};
+  actions.append(send,view);
+  const between = document.createElement("button");
+between.className = "yellow";
+between.textContent = "IN BETWEEN";
+
+between.onclick = () => {
+  const content = recordText(r);
+  openInBetween("GREEN LIBRARY", content);
+};
+
+actions.appendChild(between);
+actions.appendChild(del);
+
+item.append(title, readable, qrWrap, actions);
+list.appendChild(item);
+});
+
+$("libraryModal").classList.add("show");
+}
+
+actions.appendChild(between);
+  if(r.type!=="text"){
+   const restore=document.createElement("button");restore.className="green";restore.textContent="RE-ENTER FIELDS";
+   restore.onclick=()=>loadSavedQRIntoFields(r);
+   actions.appendChild(restore);
+  }
+  actions.append(del);item.append(title,readable,qrWrap,actions);list.appendChild(item);
+ 
+ openModal("libraryModal");
+
+function viewSaved(r){
+ if(r.type==="text"){
+  currentTextRecord=r;$("textOutput").textContent=recordText(r);$("textStatus").textContent="";openModal("textModal");
+ }else{currentRecord=r;if(r.type==="original-qr")showOriginalQR(r);else showGeneratedQR(r)}
+}
+async function loadSavedQRIntoFields(record){
+ try{
+  // Decode the QR image shown in this library item, rather than merely
+  // copying the visible library labels back into the form.
+  const qrDataURL=await createQrDataURL(record);
+  const response=await fetch(qrDataURL);
+  const blob=await response.blob();
+  const file=new File([blob],"netzar-library-qr.png",{type:blob.type||"image/png"});
+  const decoded=await decodeImage(file);
+  if(!decoded)throw new Error("This saved QR image could not be read.");
+
+  const parsed=parseQRData(decoded);
+  // Older saved records may use a legacy QR payload. In that case, use the
+  // field values already stored with that same library record.
+  const reference=parsed?.reference||findReference(decoded)||record.reference||"";
+  const entryCode=parsed?.entryCode||record.entryCode||"";
+  if(!reference&&!entryCode)throw new Error("No reference number or entry code was found in this saved QR.");
+
+  $("referenceDisplay").textContent=reference||"No reference number detected";
+  $("entryCode").value=entryCode;
+  $("preview").innerHTML="";
+  const previewImage=document.createElement("img");
+  previewImage.src=qrDataURL;
+  previewImage.alt="Selected saved QR code";
+  $("preview").appendChild(previewImage);
+  currentRecord=null;
+  currentQRIsOriginal=false;
+  currentOriginalQRData="";
+  currentDecodedQRText=decoded;
+  currentScannedInfo="";
+  $("scanStatus").textContent="Saved QR scanned. Reference Number and Entry Code restored to the fields.";
+  $("saveStatus").textContent="";
+  closeModal("libraryModal");
+  window.scrollTo({top:0,behavior:"smooth"});
+ }catch(error){
+  console.error(error);
+  alert(error.message||"Could not restore the fields from this saved QR.");
+ }
+}
+function openSendChoice(record){
+ selectedSendRecord=record;
+ $("sendChoiceDescription").textContent="Reference: "+(record.reference||"Saved record")+" — choose text or QR code.";
+ $("sendStatus").textContent="";openModal("sendChoiceModal");
+}
+async function sendSavedText(){
+ if(!selectedSendRecord)return;
+ const message=recordText(selectedSendRecord);
+ try{if(navigator.share){await navigator.share({title:"NETZAR SHARE",text:message});return}}
+ catch(error){if(error&&error.name==="AbortError")return;console.warn("Text sharing unavailable",error)}
+ window.open("https://wa.me/?text="+encodeURIComponent(message),"_blank","noopener,noreferrer");
+}
+async function sendSavedQR(){
+ if(!selectedSendRecord)return;
+ try{
+  const dataURL=await createQrDataURL(selectedSendRecord);
+  const blob=await (await fetch(dataURL)).blob();
+  const file=new File([blob],"netzar-record-qr.png",{type:"image/png"});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+   await navigator.share({files:[file],title:"NETZAR SHARE QR CODE",text:"NETZAR SHARE QR Code"});return;
+  }
+  const a=document.createElement("a");a.href=dataURL;a.download="netzar-record-qr.png";document.body.appendChild(a);a.click();a.remove();
+  window.open("https://wa.me/?text="+encodeURIComponent("NETZAR SHARE QR code — attach the downloaded netzar-record-qr.png image."),"_blank","noopener,noreferrer");
+  $("sendStatus").textContent="QR image downloaded. Attach it in WhatsApp, choose the recipient, and send.";
+ }catch(error){console.error(error);$("sendStatus").textContent="Could not prepare the QR code for sharing."}
+}
+function downloadQR(){
+ if(!currentRecord)return;
+ if(currentRecord.type==="original-qr"&&currentRecord.qrImage){
+  const a=document.createElement("a");a.href=currentRecord.qrImage;a.download="netzar-original-qr.png";a.click();return;
+ }
+ const canvas=$("qrOutput").querySelector("canvas"),img=$("qrOutput").querySelector("img");
+ const url=canvas?canvas.toDataURL("image/png"):img?.src;if(!url)return;
+ const a=document.createElement("a");a.href=url;a.download="netzar-reference-qr.png";a.click();
+}
+function clearForm(){
+ $("referenceDisplay").textContent="No reference detected yet";
+ currentScannedInfo="";
+ $("entryCode").value="";$("importImage").value="";
+ $("preview").innerHTML="<span>Your imported image will appear here</span>";
+ $("scanStatus").textContent="Waiting for an image...";
+ $("saveStatus").textContent="";
+ currentRecord=null;currentQRIsOriginal=false;currentOriginalQRData="";currentDecodedQRText="";currentScannedInfo="";
+}
+function openWhatsApp(){openLibrary()}
+document.querySelectorAll(".modal").forEach(modal=>modal.addEventListener("click",e=>{if(e.target===modal)modal.classList.remove("show")}));
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}</script>
+<section id="netzarInBetween" hidden>
+  <div class="between-card">
+    <header class="between-head" id="betweenDrag">
+      <span id="betweenTitle">IN BETWEEN</span>
+      <button onclick="closeInBetween()">×</button>
+    </header>
+
+    <div class="between-body" id="betweenContent"></div>
+  </div>
+</section>
+
+<script>
+function openInBetween(title, content) {
+  document.getElementById("betweenTitle").textContent = title;
+  document.getElementById("betweenContent").textContent = content;
+  document.getElementById("netzarInBetween").hidden = false;
+}
+
+function closeInBetween() {
+  document.getElementById("netzarInBetween").hidden = true;
+}
+
+// Move the In Between window around the screen.
+(function(){
+  const card = document.querySelector("#netzarInBetween .between-card");
+  const drag = document.getElementById("betweenDrag");
+  let moving = false, offsetX = 0, offsetY = 0;
+
+  drag.addEventListener("pointerdown", e => {
+    if(e.target.tagName === "BUTTON") return;
+    moving = true;
+    const rect = card.getBoundingClientRect();
+    offsetX = e.clientX - rect.left;
+    offsetY = e.clientY - rect.top;
+    drag.setPointerCapture(e.pointerId);
+  });
+
+  drag.addEventListener("pointermove", e => {
+    if(!moving) return;
+    card.style.left = Math.max(0, e.clientX - offsetX) + "px";
+    card.style.top = Math.max(0, e.clientY - offsetY) + "px";
+  });
+
+  ["pointerup","pointercancel","lostpointercapture"].forEach(event => {
+    drag.addEventListener(event, () => moving = false);
+  });
+})();
+</script>
+</body>
+</html>

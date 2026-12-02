@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>NETZAR — Sticker</title>
+<style>
+:root{--yellow:#ffd500;--ink:#101a2c;--blue:#1238e8;--green:#168b59;--paper:#fffdf4;--line:#e5dfc7}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font-family:Arial,Helvetica,sans-serif;padding:18px}
+.page{width:min(760px,100%);margin:auto}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 4px 14px;border-bottom:3px solid var(--yellow)}
+.logo{width:42px;height:42px;border-radius:50%;background:var(--yellow);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}.title{flex:1;text-align:center;font-size:24px;font-weight:1000;letter-spacing:.03em}.title span{display:block;font-size:10px;letter-spacing:.15em;color:#657087;margin-top:3px}
+.new-sticker{border:2px solid var(--ink);background:var(--yellow);color:var(--ink);font-weight:900;border-radius:12px;padding:10px 12px;cursor:pointer}.new-sticker:active{transform:scale(.98)}
+.hero{margin:16px 0;border:2px solid var(--ink);border-radius:18px;background:var(--paper);padding:18px;box-shadow:0 6px 0 rgba(16,26,44,.12)}.hero h1{margin:0 0 7px;font-size:22px}.hero p{margin:0;color:#596579;font-size:13px;line-height:1.5}
+.sources{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.source{border:2px solid var(--ink);border-radius:15px;padding:13px;background:#fff;cursor:pointer;text-align:left;font-weight:900}.source small{display:block;margin-top:5px;color:#657087;font-weight:600;font-size:10px}.source.active{background:var(--yellow);box-shadow:0 4px 0 var(--ink)}.source.green.active{background:#dff5e9}.source.blue.active{background:#e5ebff}.source.yellow.active{background:#fff0a6}
+.library{border:2px solid var(--ink);border-radius:17px;overflow:hidden;background:#fff}.library-head{padding:13px 15px;background:#f8f9fc;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}.library-head h2{font-size:16px;margin:0}.count{font-size:10px;font-weight:900;color:#6b7487}.items{min-height:120px}.item{display:flex;align-items:center;gap:11px;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}.item:last-child{border-bottom:0}.item:hover{background:#fffaf0}.bubble{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:1000;border:2px solid var(--ink);flex:0 0 auto}.bubble.y{background:var(--yellow)}.bubble.g{background:#dff5e9;color:#0e613f}.bubble.b{background:#e5ebff;color:#1238e8}.item-main{min-width:0;flex:1}.item-title{font-weight:900;overflow-wrap:anywhere}.item-sub{font-size:11px;color:#687386;margin-top:4px;white-space:pre-line;overflow-wrap:anywhere}.item-action{border:1px solid var(--ink);background:#fff;border-radius:9px;padding:7px 9px;font-weight:800;cursor:pointer}.empty{padding:35px 16px;text-align:center;color:#7a8498;font-size:13px}
+.sticker-window[hidden]{display:none!important}.sticker-window{position:fixed;inset:0;z-index:10000;background:transparent;display:block;pointer-events:none}.card{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100vw - 28px));max-height:80vh;overflow:auto;background:#fff;border:3px solid var(--ink);border-radius:26px;box-shadow:0 12px 32px rgba(16,26,44,.28);pointer-events:auto}.card-head{cursor:grab;touch-action:none;user-select:none}.card-head:active{cursor:grabbing}.card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:15px 17px;background:var(--yellow);border-bottom:2px solid var(--ink)}.card-head h2{margin:0;font-size:18px}.close{width:35px;height:35px;border-radius:50%;border:2px solid var(--ink);background:#fff;font-size:22px;cursor:pointer}.card-body{padding:16px;display:grid;gap:10px}.layer{border:1px solid #dce2ef;border-radius:12px;padding:11px;background:#fafbfe}.layer-label{font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:#687386;font-weight:1000;margin-bottom:5px}.layer-value{font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}.layer-value a{color:var(--blue);font-weight:800}.card-foot{padding:12px 16px;border-top:1px solid #e2e5ed;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.card-foot button{border:2px solid var(--ink);border-radius:10px;background:#fff;padding:9px 13px;font-weight:900;cursor:pointer}.card-foot .save{background:var(--yellow)}
+.create-box{display:grid;gap:10px}.create-box label{font-size:10px;font-weight:1000;text-transform:uppercase;letter-spacing:.1em}.create-box input,.create-box textarea{width:100%;border:2px solid #d7ddea;border-radius:10px;padding:11px;font:inherit;outline:none}.create-box input:focus,.create-box textarea:focus{border-color:var(--blue)}.create-box textarea{min-height:110px;resize:vertical}.create-actions{display:flex;gap:8px;justify-content:flex-end}.create-actions button{border:2px solid var(--ink);border-radius:10px;padding:10px 14px;font-weight:900;cursor:pointer}.create-actions .make{background:var(--yellow)}
+.status{text-align:center;min-height:22px;margin:10px 0;color:var(--blue);font-size:12px;font-weight:800}.footer{text-align:center;font-size:9px;letter-spacing:.12em;color:#8a92a2;margin:16px 0}
+/* In-between window: every copied field is its own movable balloon. */
+.sticker-window{position:fixed;inset:0;z-index:10000;background:rgba(18,30,52,.08);pointer-events:none;overflow:hidden}
+.float-toolbar{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:10002;display:flex;align-items:center;gap:12px;padding:7px 9px 7px 15px;background:var(--yellow);border:2px solid var(--ink);border-radius:16px;box-shadow:0 5px 0 rgba(16,26,44,.2);pointer-events:auto;font-size:12px;white-space:nowrap}
+.float-toolbar .close{width:30px;height:30px;font-size:20px;flex:0 0 auto}
+.float-stage{position:absolute;inset:0;pointer-events:none}
+.field-balloon{position:absolute;min-width:150px;max-width:min(300px,calc(100vw - 28px));background:#fff;border:2px solid var(--ink);border-radius:17px;box-shadow:0 8px 22px rgba(16,26,44,.22);overflow:hidden;pointer-events:auto;touch-action:none;user-select:none}
+.field-balloon-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;background:var(--yellow);border-bottom:1px solid var(--ink);font-size:10px;font-weight:1000;text-transform:uppercase;letter-spacing:.08em;cursor:grab;touch-action:none}
+.field-balloon-head:active{cursor:grabbing}
+.field-balloon-value{padding:12px 14px;font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+.field-balloon-remove{border:1px solid var(--ink);border-radius:50%;background:#fff;width:22px;height:22px;font-size:15px;line-height:1;cursor:pointer;padding:0;flex:0 0 auto}
+@media(max-width:560px){.field-balloon{min-width:130px;max-width:calc(100vw - 20px)}.float-toolbar{top:8px}}
+@media(max-width:560px){body{padding:10px}.sources{grid-template-columns:1fr}.title{font-size:20px}.item-action{font-size:10px;padding:6px}.card{border-radius:17px}}
+</style>
+</head>
+<body>
+<main class="page">
+<header class="top"><div class="logo" aria-hidden="true"></div><div class="title">NETZAR STICKER<span>TEXT BETWEEN WINDOWS</span></div><button class="new-sticker" id="newSticker">+ STICKER</button></header>
+<section class="hero"><h1>Sticker Library</h1><p>Bring information from your Yellow, Green or Blue library into one Sticker. Open a Sticker in the in-between window without changing the original library item.</p></section>
+<section class="sources" aria-label="Choose library">
+<button class="source yellow active" data-source="yellow">🟨 YELLOW<small>Your Sticker Library</small></button>
+<button class="source green" data-source="green">🟩 GREEN<small>NETZAR SHARE Library</small></button>
+<button class="source blue" data-source="blue">🟦 BLUE<small>Blue Tickets Library</small></button>
+</section>
+<section class="library"><div class="library-head"><h2 id="libraryTitle">Yellow Sticker Library</h2><div class="count" id="libraryCount">0 ITEMS</div></div><div class="items" id="items"></div></section>
+<p class="status" id="status"></p><div class="footer">NETZAR · YELLOW STICKER</div>
+</main>
+
+<section class="sticker-window" id="stickerWindow" hidden role="region" aria-label="In-between window"><div class="float-toolbar"><strong id="windowTitle">IN-BETWEEN WINDOW</strong><button class="close" id="closeWindow" aria-label="Close all balloons">×</button></div><div class="float-stage" id="windowBody"></div></section>
+
+<section class="sticker-window" id="createWindow" hidden role="dialog" aria-modal="true"><article class="card"><header class="card-head"><h2>Create Sticker</h2><button class="close" id="closeCreate" aria-label="Close">×</button></header><div class="card-body"><div class="create-box"><label for="stickerTitle">Sticker title</label><input id="stickerTitle" type="text" maxlength="80" placeholder="Give your Yellow sticker a title"><label for="stickerText">Information</label><textarea id="stickerText" placeholder="Type or paste the information you want inside the Sticker"></textarea><div class="create-actions"><button id="cancelCreate">CANCEL</button><button id="makeSticker" class="make">MAKE STICKER</button></div></div></div></article></section>
+
+<script>
+const YELLOW_KEY='netzar_sticker_library';
+const GREEN_KEY='netzarShareLibrary';
+const BLUE_KEY='netzar_blue_tickets';
+const $=id=>document.getElementById(id);
+let activeSource='yellow', selectedRecord=null;
+function read(key){try{const v=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(v)?v:[]}catch(_){return[]}}
+function safe(v){return String(v??'').trim()}
+function escText(v){return safe(v)}
+function firstValue(r,keys){for(const key of keys){const v=r?.[key];if(v!==undefined&&v!==null&&String(v).trim()!=='')return v}return ''}
+function greenText(r){const reference=firstValue(r,['reference','referenceNumber','refNumber']);const code=firstValue(r,['entryCode','code','accessCode']);return [reference&&'Reference: '+reference,code&&'Code: '+code].filter(Boolean).join('\n')}
+function greenTitle(r){return r.type==='text'?'Saved Text':r.type==='original-qr'?'Saved QR Code':r.reference||'Green Record'}
+function blueText(r){const name=firstValue(r,['name','username','fullName']);const phone=firstValue(r,['phone','phoneNumber','telephone']);const location=firstValue(r,['location','address','place']);return [name&&'Name: '+name,phone&&'Phone: '+phone,location&&'Location: '+location].filter(Boolean).join('\n')}
+function blueTitle(r){return r.username||r.reference||r.profileId||'Blue Ticket'}
+function yellowText(r){return r.text||''}
+function recordsFor(source){if(source==='green')return read(GREEN_KEY);if(source==='blue')return read(BLUE_KEY);return read(YELLOW_KEY)}
+function titleFor(source,r){return source==='green'?greenTitle(r):source==='blue'?blueTitle(r):(r.title||'Yellow Sticker')}
+function textFor(source,r){return source==='green'?greenText(r):source==='blue'?blueText(r):yellowText(r)}
+function badge(source){return source==='green'?'G':source==='blue'?'B':'Y'}
+function render(){
+ const items=recordsFor(activeSource), el=$('items');el.innerHTML='';
+ $('libraryTitle').textContent=(activeSource==='green'?'Green Library':activeSource==='blue'?'Blue Tickets Library':'Yellow Sticker Library');
+ $('libraryCount').textContent=items.length+' ITEM'+(items.length===1?'':'S');
+ if(!items.length){el.innerHTML='<div class="empty">No saved items in this library yet.</div>';return}
+ items.forEach((r,i)=>{
+  const row=document.createElement('div');row.className='item';
+  const b=document.createElement('div');b.className='bubble '+activeSource[0];b.textContent=badge(activeSource);
+  const main=document.createElement('div');main.className='item-main';
+  const t=document.createElement('div');t.className='item-title';t.textContent=titleFor(activeSource,r);
+  const sub=document.createElement('div');sub.className='item-sub';sub.textContent=textFor(activeSource,r).slice(0,180);
+  main.append(t,sub);
+  const actions=document.createElement('div');actions.style.display='flex';actions.style.gap='6px';actions.style.flexWrap='wrap';
+  const btn=document.createElement('button');btn.className='item-action';btn.textContent='PUT BETWEEN WINDOWS';btn.type='button';
+  const open=()=>openSticker(activeSource,r);
+  btn.addEventListener('click',e=>{e.stopPropagation();open()});actions.appendChild(btn);
+  if(activeSource==='yellow'){const remove=document.createElement('button');remove.className='item-action';remove.textContent='REMOVE';remove.type='button';remove.addEventListener('click',e=>{e.stopPropagation();removeYellow(r)});actions.appendChild(remove)}
+  row.addEventListener('click',open);row.append(b,main,actions);el.appendChild(row);
+ });
+}
+function addLayer(label,value){
+ const clean=safe(value);if(!clean)return;
+ const balloon=document.createElement('article');balloon.className='field-balloon';
+ const head=document.createElement('header');head.className='field-balloon-head';head.textContent=label;
+ const remove=document.createElement('button');remove.className='field-balloon-remove';remove.type='button';remove.textContent='×';remove.title='Close this field';remove.addEventListener('click',e=>{e.stopPropagation();balloon.remove();if(!$('windowBody').querySelector('.field-balloon'))closeSticker()});head.appendChild(remove);
+ const body=document.createElement('div');body.className='field-balloon-value';body.textContent=clean;
+ balloon.append(head,body);$('windowBody').appendChild(balloon);
+ // Stagger each field so every balloon is visible and independently movable.
+ const n=$('windowBody').querySelectorAll('.field-balloon').length-1;
+ balloon.style.left=Math.max(12,Math.min(window.innerWidth-190,24+(n%3)*34))+'px';
+ balloon.style.top=Math.max(64,Math.min(window.innerHeight-150,76+Math.floor(n/3)*115))+'px';
+ makeBalloonDraggable(balloon,head);
+}
+function asObject(value){
+ if(value&&typeof value==='object')return value;
+ if(typeof value==='string'&&value.trim()) { try { const parsed=JSON.parse(value); return parsed&&typeof parsed==='object'?parsed:{}; } catch(_){} }
+ return {};
+}
+function fieldValue(record,nested,keys){return firstValue(record,keys)||firstValue(nested,keys)}
+function copyFieldsToWindow(source,record){
+ // Copy only the agreed fields from the selected source record. Never write
+ // these values back to Yellow or modify the Green/Blue source libraries.
+ const nested=asObject(record?.profile||record?.contact||record?.data);
+ const payload=asObject(record?.qrPayload||record?.payload||record?.raw);
+ const pick=keys=>fieldValue(record,nested,keys)||firstValue(payload,keys);
+ let fields=[];
+ if(source==='green'){
+  fields=[['Reference',pick(['reference','referenceNumber','refNumber','ref'])],['Code',pick(['entryCode','entry_code','code','accessCode'])]];
+ }else{
+  fields=[['Name',pick(['username','name','fullName','displayName'])],['Phone Number',pick(['phone','phoneNumber','phone_number','mobile','telephone'])],['Location',pick(['location','address','place','googleMapsLocation','mapsLocation'])]];
+ }
+ fields.forEach(([label,value])=>addLayer(label,value));
+}
+function makeBalloonDraggable(balloon,handle){
+ let dragging=false,offsetX=0,offsetY=0;
+ handle.addEventListener('pointerdown',e=>{
+  if(e.target.closest('button'))return;
+  const rect=balloon.getBoundingClientRect();dragging=true;offsetX=e.clientX-rect.left;offsetY=e.clientY-rect.top;
+  balloon.style.zIndex=String(10010+Date.now()%1000);handle.setPointerCapture(e.pointerId);e.preventDefault();
+ });
+ handle.addEventListener('pointermove',e=>{
+  if(!dragging)return;
+  const maxX=Math.max(0,window.innerWidth-balloon.offsetWidth),maxY=Math.max(0,window.innerHeight-balloon.offsetHeight);
+  balloon.style.left=Math.max(0,Math.min(maxX,e.clientX-offsetX))+'px';
+  balloon.style.top=Math.max(0,Math.min(maxY,e.clientY-offsetY))+'px';
+ });
+ const stop=()=>{dragging=false};handle.addEventListener('pointerup',stop);handle.addEventListener('pointercancel',stop);handle.addEventListener('lostpointercapture',stop);
+}
+function openSticker(source,r){
+ selectedRecord={source,record:r};$('windowBody').innerHTML='';$('windowTitle').textContent=(source==='green'?'GREEN':source==='blue'?'BLUE':'YELLOW')+' · IN-BETWEEN WINDOW';
+ if(source==='green'||source==='blue')copyFieldsToWindow(source,r);else { addLayer('Sticker Title',r.title||''); addLayer('Information',r.text||''); }
+ if(!$('windowBody').querySelector('.field-balloon')){const empty=document.createElement('div');empty.className='field-balloon';empty.style.left='20px';empty.style.top='70px';empty.innerHTML='<div class="field-balloon-head">NO FIELDS FOUND</div><div class="field-balloon-value">This saved item does not contain the expected fields.</div>';$('windowBody').appendChild(empty);makeBalloonDraggable(empty,empty.querySelector('.field-balloon-head'))}
+ $('stickerWindow').hidden=false;
+}
+function closeSticker(){$('stickerWindow').hidden=true;$('windowBody').innerHTML='';selectedRecord=null}
+function removeYellow(record){if(!confirm('Remove this sticker from the Yellow Library?'))return;const arr=read(YELLOW_KEY);const index=arr.findIndex(x=>(record.id&&x.id===record.id)||x===record);if(index<0)return;arr.splice(index,1);localStorage.setItem(YELLOW_KEY,JSON.stringify(arr));render();$('status').textContent='Sticker removed from Yellow Library.';setTimeout(()=>$('status').textContent='',2200)}
+function openCreate(){$('stickerTitle').value='';$('stickerText').value='';$('createWindow').hidden=false;$('stickerTitle').focus()}
+function closeCreate(){$('createWindow').hidden=true}
+$('newSticker').onclick=openCreate;$('cancelCreate').onclick=closeCreate;$('closeCreate').onclick=closeCreate;
+$('makeSticker').onclick=()=>{const title=safe($('stickerTitle').value),text=safe($('stickerText').value);if(!title){$('stickerTitle').focus();return}if(!text){$('stickerText').focus();return}const item={id:(crypto.randomUUID?crypto.randomUUID():'Y-'+Date.now()),title,text,source:'yellow',stickerType:'yellow',savedAt:new Date().toISOString()};const arr=read(YELLOW_KEY);arr.unshift(item);localStorage.setItem(YELLOW_KEY,JSON.stringify(arr));closeCreate();activeSource='yellow';document.querySelectorAll('.source').forEach(b=>b.classList.toggle('active',b.dataset.source==='yellow'));render();$('status').textContent='Yellow sticker created and saved.';setTimeout(()=>$('status').textContent='',2500)};
+$('closeWindow').onclick=closeSticker;
+$('stickerWindow').addEventListener('click',e=>{if(e.target===$('stickerWindow'))closeSticker()});$('createWindow').addEventListener('click',e=>{if(e.target===$('createWindow'))closeCreate()});document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSticker();closeCreate()}});
+document.querySelectorAll('.source').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const source = btn.dataset.source;
+
+    if(source === 'green'){
+      window.location.href = 'green.html';
+      return;
+    }
+
+    if(source === 'blue'){
+      window.location.href = 'blue.html';
+      return;
+    }
+
+    activeSource = 'yellow';
+
+    document.querySelectorAll('.source').forEach(b=>{
+      b.classList.toggle('active', b === btn);
+    });
+
+    render();
+  });
+});
+window.addEventListener('storage',e=>{if([YELLOW_KEY,GREEN_KEY,BLUE_KEY].includes(e.key))render()});render();
+</script>
+</body>
+</html>

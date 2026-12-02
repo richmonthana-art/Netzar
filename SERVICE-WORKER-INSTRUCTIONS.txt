@@ -1,0 +1,9 @@
+NETZAR SERVICE WORKER FIX
+
+1. Replace your project's existing sw.js with this package's sw.js.
+2. Keep the Workbox JS and source map files in the project unchanged.
+3. This corrected sw.js deliberately does not import the supplied Workbox bundle: the supplied bundle is an AMD/RequireJS build, not a directly loadable service-worker entry point. Loading it with importScripts() or as a normal service-worker module would fail.
+4. Serve the project from localhost (for example VS Code Live Server) or HTTPS. Service workers do not work from file://.
+5. In Chrome, open DevTools > Application > Service Workers, unregister the old NETZAR worker once, then reload the site online so the corrected worker installs and precaches the core pages.
+
+The replacement worker uses the browser Cache API directly, has no CDN dependency, precaches the core pages individually, uses network-first navigation with offline fallback, caches same-origin scripts/styles/fonts/images, and removes only older NETZAR-prefixed caches. It does not touch IndexedDB profile or ticket data.

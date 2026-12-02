@@ -1,0 +1,47 @@
+{
+  "rules": {
+    "blueSessions": {
+      "$sessionId": {
+        ".read": "auth != null",
+        ".write": "auth != null && !data.exists() && newData.child('createdBy').val() === auth.uid",
+        ".validate": "newData.hasChildren(['createdAt','expiresAt','createdBy','participants']) && newData.child('participants/one/uid').val() === auth.uid && newData.child('expiresAt').val() <= now + 86400000 && newData.child('expiresAt').val() > now",
+        "participants": {
+          "one": {
+            "uid": {
+              ".write": "auth != null && data.val() === auth.uid && newData.val() === auth.uid"
+            },
+            "joinedAt": {
+              ".write": "auth != null && root.child('blueSessions').child($sessionId).child('participants/one/uid').val() === auth.uid"
+            }
+          },
+          "two": {
+            "uid": {
+              ".write": "auth != null && !data.exists() && newData.val() === auth.uid && root.child('blueSessions').child($sessionId).child('participants/one/uid').val() !== auth.uid"
+            },
+            "joinedAt": {
+              ".write": "auth != null && root.child('blueSessions').child($sessionId).child('participants/two/uid').val() === auth.uid"
+            }
+          }
+        },
+        "locations": {
+          ".write": "auth != null && !newData.exists() && (root.child('blueSessions').child($sessionId).child('participants/one/uid').val() === auth.uid || root.child('blueSessions').child($sessionId).child('participants/two/uid').val() === auth.uid)",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && !root.child('blueSessions').child($sessionId).child('endedAt').exists() && (root.child('blueSessions').child($sessionId).child('participants/one/uid').val() === auth.uid || root.child('blueSessions').child($sessionId).child('participants/two/uid').val() === auth.uid)",
+            ".validate": "!newData.exists() || (newData.hasChildren(['lat','lng','updatedAt']) && newData.child('lat').isNumber() && newData.child('lat').val() >= -90 && newData.child('lat').val() <= 90 && newData.child('lng').isNumber() && newData.child('lng').val() >= -180 && newData.child('lng').val() <= 180)"
+          }
+        },
+        "presence": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && (root.child('blueSessions').child($sessionId).child('participants/one/uid').val() === auth.uid || root.child('blueSessions').child($sessionId).child('participants/two/uid').val() === auth.uid)"
+          }
+        },
+        "endedAt": {
+          ".write": "auth != null && (root.child('blueSessions').child($sessionId).child('participants/one/uid').val() === auth.uid || root.child('blueSessions').child($sessionId).child('participants/two/uid').val() === auth.uid)"
+        },
+        "endedBy": {
+          ".write": "auth != null && newData.val() === auth.uid && (root.child('blueSessions').child($sessionId).child('participants/one/uid').val() === auth.uid || root.child('blueSessions').child($sessionId).child('participants/two/uid').val() === auth.uid)"
+        }
+      }
+    }
+  }
+}
