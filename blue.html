@@ -45,6 +45,18 @@ body{margin:0;padding:20px;background:#fff;color:var(--ink);font-family:Arial,He
 .profile-qr-card h2{margin:0 0 10px;color:#1238e8;font-size:16px}
 #currentProfileQR{display:flex;justify-content:center;align-items:center;min-height:132px}
 #currentProfileQR canvas,#currentProfileQR img{width:128px!important;height:128px!important}
+#activeProfileQrAtTop{cursor:pointer}
+#activeProfileQrAtTop:focus-visible{outline:4px solid var(--yellow);outline-offset:4px}
+.profile-zoom-modal[hidden]{display:none!important}
+.profile-zoom-modal{position:fixed;inset:0;z-index:10001;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(5,14,38,.78)}
+.profile-zoom-dialog{width:min(94vw,480px);max-height:92vh;overflow:auto;background:#fff;border:3px solid var(--ink);border-radius:24px;padding:20px;text-align:center;box-shadow:0 16px 50px #0005}
+.profile-zoom-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.profile-zoom-head h2{margin:0;color:var(--blue);font-size:20px}
+.profile-zoom-close{width:42px;height:42px;border:2px solid var(--ink);border-radius:50%;background:var(--yellow);font-size:24px;line-height:1}
+#largeCurrentProfileQR{display:flex;justify-content:center;align-items:center;margin:18px auto 12px;min-height:300px}
+#largeCurrentProfileQR canvas,#largeCurrentProfileQR img{width:min(76vw,340px)!important;height:min(76vw,340px)!important;image-rendering:pixelated}
+#largeCurrentProfileName{font-size:14px;overflow-wrap:anywhere;margin:8px 0 0}
+.profile-zoom-hint{font-size:12px;color:#64708a;margin:10px 0 0}
 #currentProfileName{margin:8px 0 0;color:#333;font-size:12px;overflow-wrap:anywhere}
 
 
@@ -95,6 +107,16 @@ button:active,.location-action:active{transform:translateY(2px);box-shadow:0 2px
 #netzarMap{height:340px;min-height:260px;margin-top:12px;border:2px solid var(--ink);border-radius:18px;overflow:hidden;background:#edf1fa}
 .live-panel{margin:18px 0;padding:16px;background:#fff;border:3px solid var(--ink);border-radius:24px;box-shadow:0 7px 0 rgba(16,26,44,.10)}.live-panel h2{color:var(--blue);font-weight:900}.location-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.location-subtitle{font-size:13px;color:#596579;margin:5px 0 12px}.participant-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.participant{border:1px solid #dce3ff;border-radius:15px;padding:10px;background:#f7f8ff;font-size:13px}.participant strong{display:block}.participant-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:#168b59}.live-actions{display:flex;gap:9px;flex-wrap:wrap}.live-actions button{flex:1;min-height:46px;padding:11px 16px;background:var(--yellow);color:var(--ink)}#stopLiveButton{background:#fff;color:#a32323}.invite-link-row{display:flex;gap:8px;margin-top:10px}.invite-link-row input{min-width:0;flex:1;border:1px solid #cbd3e8;border-radius:12px;padding:10px;font:inherit;font-size:12px}.live-status{font-size:13px;color:#526078;min-height:20px;margin:8px 0}
 @media(max-width:480px){.participant-row{grid-template-columns:1fr}#netzarMap{height:300px}.invite-link-row{flex-direction:column}}
+
+
+/* NETZAR BLUE navigation — same header structure as NETZAR RED, with a blue badge */
+.top{background:#fff;color:var(--ink);padding:17px max(20px,calc((100vw - 1160px)/2));border-bottom:3px solid var(--ink);box-shadow:0 4px 0 rgba(16,26,44,.05);display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{font-size:21px;letter-spacing:.08em;color:var(--ink);font-weight:900}
+.brand span{display:inline-block;background:#1238e8;color:#fff;border:2px solid var(--ink);border-radius:999px;padding:2px 10px;transform:rotate(-3deg);margin-left:3px}
+.brand small{display:block;color:#687386;letter-spacing:.18em;font-size:10px;font-weight:800;margin-top:5px}
+.top a{color:var(--ink);text-decoration:none;border:2px solid var(--ink);border-radius:999px;background:var(--yellow);font-weight:900;padding:9px 13px;font-size:13px;box-shadow:0 3px 0 var(--ink);white-space:nowrap}
+.top a:hover{transform:translateY(-2px)}
+@media(max-width:480px){.top{padding:14px 12px;gap:9px}.brand{font-size:17px}.brand small{font-size:8px;letter-spacing:.1em}.top a{font-size:10px;padding:8px 9px}}
 
 </style>
 <style>
@@ -147,15 +169,20 @@ button:active,.location-action:active{transform:translateY(2px);box-shadow:0 2px
 </style>
 </head>
 <body>
+<header class="top">
+  <div class="brand">NETZAR <span>BLUE</span><small>BLUE TICKETS · PROFILE &amp; TICKET LIBRARY</small></div>
+  <a id="blueHomeButton" href="netzar_homepage.html" aria-label="Back to NETZAR home">← NETZAR HOME</a>
+</header>
 <main class="blue-ticket-page">
   <!-- Always refresh the active profile QR first; this is intentionally the first content on Blue Tickets. -->
   <section class="profile-qr-card" id="activeProfileQrAtTop" aria-label="Current NETZAR profile QR">
     <h2>Current Profile QR</h2>
     <div id="currentProfileQR"><div class="qr-placeholder">NO SAVED PROFILE</div></div>
+    <p style="margin:7px 0 0;color:#1238e8;font-size:11px;font-weight:800">TAP QR TO VIEW BIGGER</p>
     <p id="currentProfileName">Create or update your profile on front (3).html</p>
   </section>
   <section class="ticket-top">
-    <button class="blue-circle" type="button" aria-label="Blue ticket" title="Blue ticket"></button>
+    <div style="width:35px"></div>
     <div class="ticket-center-image"><div id="ticketQR"><div class="qr-placeholder">NO SAVED QR</div></div></div>
     <div style="width:35px"></div>
   </section>
@@ -170,11 +197,24 @@ button:active,.location-action:active{transform:translateY(2px);box-shadow:0 2px
     </div>
     <div class="saved-tickets" id="savedTickets"></div>
     <div class="library-controls">
+      <button type="button" id="openBlueCamera" aria-label="Scan a Blue ticket with camera" style="flex:0 0 64px;min-width:64px;padding:8px;background:#1238e8;color:#fff;border:3px solid #ffe52b;border-radius:50%;display:flex;align-items:center;justify-content:center">
+        <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h-4L8 6H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      </button>
       <button type="button" id="importButton">IMPORT QR IMAGE</button>
     </div>
   </section>
   <p class="status-message" id="statusMessage"></p>
 </main>
+
+<section class="import-modal" id="blueCameraModal" role="dialog" aria-modal="true" aria-labelledby="blueCameraTitle" hidden>
+ <div class="import-dialog">
+  <div class="import-close-row"><h2 id="blueCameraTitle">Scan Blue Ticket</h2><button type="button" class="import-close" id="closeBlueCamera" aria-label="Close camera">×</button></div>
+  <p class="import-help">Point your camera at a NETZAR BLUE ticket QR code. A valid ticket will be checked before it can be saved.</p>
+  <video id="blueCameraVideo" autoplay muted playsinline style="display:block;width:100%;max-height:52vh;min-height:220px;object-fit:cover;background:#101a2c;border:3px solid #1238e8;border-radius:16px"></video>
+  <div class="ocr-progress" id="blueCameraStatus" role="status" aria-live="polite">Starting camera…</div>
+  <div class="import-footer"><button type="button" class="import-save-button" id="stopBlueCamera" style="background:#fff;color:var(--blue);border:2px solid var(--blue)">CLOSE SCANNER</button></div>
+ </div>
+</section>
 
 <section class="import-modal" id="imageImportModal" role="dialog" aria-modal="true" aria-labelledby="imageImportTitle" hidden>
  <div class="import-dialog">
@@ -193,6 +233,14 @@ button:active,.location-action:active{transform:translateY(2px);box-shadow:0 2px
 
 
 
+<div class="profile-zoom-modal" id="profileZoomModal" hidden aria-hidden="true">
+  <div class="profile-zoom-dialog" role="dialog" aria-modal="true" aria-labelledby="profileZoomTitle">
+    <div class="profile-zoom-head"><h2 id="profileZoomTitle">Current Profile QR</h2><button class="profile-zoom-close" id="closeProfileZoom" type="button" aria-label="Close">×</button></div>
+    <div id="largeCurrentProfileQR"><div class="qr-placeholder">NO SAVED PROFILE</div></div>
+    <p id="largeCurrentProfileName"></p>
+    <p class="profile-zoom-hint">Show this larger QR code to a scanner</p>
+  </div>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script>
@@ -207,6 +255,11 @@ let selectedTicketId=null;
 let pendingImportedTicket=null;
 const currentProfileQR=document.getElementById("currentProfileQR");
 const currentProfileName=document.getElementById("currentProfileName");
+const profileZoomModal=document.getElementById("profileZoomModal");
+const largeCurrentProfileQR=document.getElementById("largeCurrentProfileQR");
+const largeCurrentProfileName=document.getElementById("largeCurrentProfileName");
+const activeProfileQrAtTop=document.getElementById("activeProfileQrAtTop");
+let currentProfilePayload="";
 const PROFILE_DB_NAME="NetzarInternalDB";
 const PROFILE_DB_VERSION=2;
 const PROFILE_STORE_NAME="profiles";
@@ -231,18 +284,37 @@ async function showCurrentProfileQR(){
   try{
     const profile=await getActiveProfile();
     currentProfileQR.innerHTML="";
+    currentProfilePayload="";
     if(!profile||!profile.profileId){currentProfileQR.innerHTML='<div class="qr-placeholder">NO SAVED PROFILE</div>';currentProfileName.textContent="Create or update your profile on front (3).html";return}
     if(typeof QRCode==="undefined"){currentProfileQR.textContent="QR library unavailable";currentProfileName.textContent="Connect to the internet and reload";return}
     // The QR carries only the unique reference; personal contact and location details stay in IndexedDB.
     const mapUrl=profile.location?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(profile.location):"";
     const payload=JSON.stringify({app:"NETZAR",type:"blue-ticket",ticketType:"contact",profileId:profile.profileId,username:profile.username||"",phone:profile.phone||"",facebook:profile.facebook||"",location:profile.location||"",mapUrl});
+    currentProfilePayload=payload;
     new QRCode(currentProfileQR,{text:payload,width:128,height:128,colorDark:"#1238e8",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});
     currentProfileName.textContent="Current profile: "+(profile.username||profile.profileId)+" · "+profile.profileId;
   }catch(error){
+    currentProfilePayload="";
     currentProfileQR.innerHTML='<div class="qr-placeholder">PROFILE DATABASE UNAVAILABLE</div>';
     currentProfileName.textContent="Open front (3).html and save your profile, then reload this page.";
   }
 }
+function openProfileZoom(){
+  if(!currentProfilePayload||typeof QRCode==="undefined")return;
+  largeCurrentProfileQR.innerHTML="";
+  new QRCode(largeCurrentProfileQR,{text:currentProfilePayload,width:360,height:360,colorDark:"#1238e8",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});
+  largeCurrentProfileName.textContent=currentProfileName.textContent;
+  profileZoomModal.hidden=false;profileZoomModal.setAttribute("aria-hidden","false");
+  document.body.style.overflow="hidden";
+  document.getElementById("closeProfileZoom").focus();
+}
+function closeProfileZoom(){profileZoomModal.hidden=true;profileZoomModal.setAttribute("aria-hidden","true");document.body.style.overflow="";activeProfileQrAtTop.focus();}
+activeProfileQrAtTop.setAttribute("role","button");activeProfileQrAtTop.setAttribute("tabindex","0");activeProfileQrAtTop.setAttribute("aria-label","View current profile QR larger");
+activeProfileQrAtTop.addEventListener("click",openProfileZoom);
+activeProfileQrAtTop.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openProfileZoom()}});
+document.getElementById("closeProfileZoom").addEventListener("click",closeProfileZoom);
+profileZoomModal.addEventListener("click",event=>{if(event.target===profileZoomModal)closeProfileZoom()});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!profileZoomModal.hidden)closeProfileZoom()});
 // Load the latest active profile immediately whenever Blue Tickets starts.
 showCurrentProfileQR();
 window.addEventListener("focus",showCurrentProfileQR);
@@ -330,6 +402,9 @@ function normaliseBlueTicket(raw){
   }
  }
  if(!data||typeof data!=="object")throw new Error("The QR code data is not valid.");
+ // Blue accepts NETZAR BLUE ticket payloads only; unrelated QR codes are rejected.
+ if(String(data.app||"").toUpperCase()!=="NETZAR" || String(data.type||"").toLowerCase()!=="blue-ticket")
+   throw new Error("This is not a NETZAR BLUE ticket QR code. Nothing was saved.");
  const source=data.profile||data.contact||data.ticket||data.data||data;
  const pick=(...keys)=>{for(const key of keys){const value=source[key]??data[key];if(value!==undefined&&value!==null&&String(value).trim())return String(value).trim()}return ""};
  const username=pick("username","userName","name","displayName");
@@ -433,6 +508,58 @@ document.getElementById("saveImportedDetails").onclick=async()=>{
  try{tickets.push(ticket);saveTickets();await saveImportedProfileRecord({app:"NETZAR",type:"imported-contact",profileId:ticket.profileId,username:ticket.username,phone:ticket.phone,facebook:ticket.facebook,location:ticket.location,mapUrl:ticket.mapUrl,savedAt:ticket.savedAt});displayTicketQR(ticket);renderTickets(ticketSearch.value);statusMessage.textContent="Imported QR ticket saved to Blue.";closeImportModal()}
  catch(error){tickets.pop();document.getElementById("ocrProgress").textContent="Could not save this ticket in this browser. Check available site storage and try again."}
 };
+// Live BLUE camera scanner. Uses BarcodeDetector where available and jsQR as fallback.
+const blueCameraModal=document.getElementById("blueCameraModal");
+const blueCameraVideo=document.getElementById("blueCameraVideo");
+const blueCameraStatus=document.getElementById("blueCameraStatus");
+let blueCameraStream=null,blueCameraActive=false,blueCameraBusy=false,blueCameraFrame=0;
+function stopBlueCamera(){
+ blueCameraActive=false;cancelAnimationFrame(blueCameraFrame);
+ if(blueCameraStream){blueCameraStream.getTracks().forEach(track=>track.stop());blueCameraStream=null}
+ blueCameraVideo.srcObject=null;blueCameraModal.hidden=true;document.body.style.overflow="";
+}
+async function startBlueCamera(){
+ blueCameraModal.hidden=false;document.body.style.overflow="hidden";blueCameraStatus.textContent="Requesting camera permission…";
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){blueCameraStatus.textContent="Camera access needs HTTPS or localhost and a supported browser.";return}
+ try{
+  blueCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+  blueCameraVideo.srcObject=blueCameraStream;await blueCameraVideo.play();blueCameraActive=true;
+  blueCameraStatus.textContent="Camera ready — hold a NETZAR BLUE QR code in the frame.";
+  const detector=("BarcodeDetector" in window)?new BarcodeDetector({formats:["qr_code"]}):null;
+  const scan=async()=>{
+   if(!blueCameraActive||blueCameraBusy)return;
+   if(blueCameraVideo.readyState>=2){
+    blueCameraBusy=true;
+    try{
+     let raw="";
+     if(detector){const found=await detector.detect(blueCameraVideo);if(found&&found.length)raw=found[0].rawValue||""}
+     if(!raw&&typeof jsQR==="function"){
+      const canvas=document.createElement("canvas");canvas.width=blueCameraVideo.videoWidth;canvas.height=blueCameraVideo.videoHeight;
+      const ctx=canvas.getContext("2d",{willReadFrequently:true});ctx.drawImage(blueCameraVideo,0,0,canvas.width,canvas.height);
+      const decoded=jsQR(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height,{inversionAttempts:"attemptBoth"});if(decoded)raw=decoded.data;
+     }
+     if(raw){
+      // Validate first. Stop the camera before handing the QR to the existing save flow.
+      const valid=normaliseBlueTicket(raw);
+      stopBlueCamera();resetImportFields();openImportModal();finishDecodedQR(raw);
+      blueCameraStatus.textContent="Valid NETZAR BLUE ticket found.";return;
+     }
+    }catch(error){
+     if(/not a NETZAR BLUE ticket/i.test(error.message||"")){blueCameraStatus.textContent="Not a NETZAR BLUE ticket. Keep scanning…"}
+     else if(error.message){blueCameraStatus.textContent=error.message}
+    }finally{blueCameraBusy=false}
+   }
+   if(blueCameraActive)blueCameraFrame=requestAnimationFrame(scan);
+  };
+  scan();
+ }catch(error){blueCameraStatus.textContent=error.name==="NotAllowedError"?"Camera permission was blocked. Allow camera access and try again.":(error.message||"Could not start the camera.")}
+}
+document.getElementById("openBlueCamera").addEventListener("click",startBlueCamera);
+document.getElementById("closeBlueCamera").addEventListener("click",stopBlueCamera);
+document.getElementById("stopBlueCamera").addEventListener("click",stopBlueCamera);
+blueCameraModal.addEventListener("click",event=>{if(event.target===blueCameraModal)stopBlueCamera()});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!blueCameraModal.hidden)stopBlueCamera()});
+
 saveTickets();
 displayLatestTicket();
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}

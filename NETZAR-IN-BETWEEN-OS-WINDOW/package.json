@@ -1,0 +1,16 @@
+{
+  "name": "netzar-yellow-inbetween",
+  "version": "1.0.0",
+  "description": "NETZAR Yellow Sticker Library with always-on-top In Between desktop windows",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron ."
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "electron": "^39.2.7"
+  }
+}

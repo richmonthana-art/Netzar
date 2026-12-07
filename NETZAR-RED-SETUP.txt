@@ -1,0 +1,24 @@
+NETZAR RED — EVENT MAKER
+
+1. Put red.html in the same folder as netzar_homepage.html and netzar-location-config.js.
+2. Open red.html using VS Code Live Server (localhost) or your HTTPS website. Camera access will not work from file://.
+3. The supplied netzar-location-config.js currently contains placeholder Firebase values. Replace them with the same real Firebase Web App configuration used by the rest of NETZAR, and enable Anonymous Authentication.
+4. IMPORTANT: To validate tickets across different devices and stop duplicate entry, deploy the Firebase Realtime Database rules below in addition to your existing rules. Merge these paths into the existing top-level "rules" object; do not delete blueSessions.
+
+"netzarEvents": {
+  "$eventId": {
+    ".read": "auth != null",
+    ".write": "auth != null && !data.exists() && newData.child('createdBy').val() === auth.uid",
+    ".validate": "newData.hasChildren(['id','name','date','time','venue','createdBy','tickets']) && newData.child('id').val() === $eventId && newData.child('createdBy').val() === auth.uid",
+    "tickets": {
+      "$ticketId": {
+        ".write": "auth != null && ((!data.exists() && root.child('netzarEvents').child($eventId).child('createdBy').val() === auth.uid) || (data.child('status').val() === 'UNUSED' && newData.child('status').val() === 'USED' && data.child('entryCode').val() === newData.child('entryCode').val() && data.child('ticketId').val() === newData.child('ticketId').val()))"
+      }
+    }
+  }
+}
+
+5. Firebase Realtime Database rules must be published. Do not use public read/write rules. The first scan uses an atomic transaction; concurrent scans cannot both redeem the same ticket.
+6. Until Firebase is configured, Red runs in LOCAL PREVIEW mode. Local preview tickets are stored only in that browser and are NOT safe for real event entry or multi-device duplicate prevention.
+
+NOTE: The WhatsApp share action sends the ticket details and entry code as a message. Download the QR image and attach it to that WhatsApp message before sending; browsers do not permit silently attaching a locally generated image through a wa.me link.
