@@ -74,6 +74,8 @@ body{background:linear-gradient(180deg,#ffffff 0%,#f7fbff 62%,#f2fbf6 100%);colo
 @media(max-width:760px){.top{padding:14px 16px}.wrap{margin:18px auto;padding:0 13px}.intro{padding:20px;border-radius:22px}.feature-group{padding:14px;border-radius:21px}.panel{padding:16px;border-radius:18px}.group-heading h2{font-size:16px}.status{display:inline-block}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 
+
+.photo-scan-panel{margin-top:18px;padding:16px;border:2px solid var(--ink);border-radius:18px;background:#fff;box-shadow:0 3px 0 rgba(16,26,44,.06)}.photo-scan-heading{display:grid;gap:5px}.photo-scan-heading strong{font-size:13px;font-weight:1000;letter-spacing:.07em}.qr-picture-preview{margin-top:14px;padding:12px;border:2px dashed #aab6c8;border-radius:15px;background:#f8fbff;text-align:center}.qr-picture-preview img{display:block;max-width:100%;max-height:300px;object-fit:contain;margin:0 auto 8px;border-radius:10px}.image-qr-reader{position:absolute;left:-10000px;top:0;width:320px;height:320px;overflow:hidden}.photo-scan-panel .actions{margin-top:12px}
 </style>
 </head>
 <body>
@@ -108,6 +110,7 @@ body{background:linear-gradient(180deg,#ffffff 0%,#f7fbff 62%,#f2fbf6 100%);colo
 <section class="feature-group" id="entranceScannerSection">
   <div class="group-heading"><div><div class="group-kicker">DOOR CONTROL</div><h2>04 / ENTRANCE SCANNER</h2><p>Verify tickets at the door and prevent a second entry scan.</p></div><button class="btn secondary group-toggle" type="button" data-target="scannerGroupBody" aria-expanded="true">HIDE SECTION</button></div>
   <div class="group-body" id="scannerGroupBody"><div class="grid"><section class="panel"><h2>04 / Entrance scanner</h2><p class="muted">Scan the QR generated for a NETZAR ticket and verify it against the event ticket record. A valid first scan is approved; a used, altered or unknown ticket is denied.</p><div class="scannerbox" id="reader"><span class="muted">Camera preview appears here when you start scanning.</span></div><div class="actions"><button class="btn" id="startScan" type="button">OPEN CAMERA & SCAN</button><button class="btn secondary" id="stopScan" type="button" disabled>STOP SCANNER</button></div>
+<div class="photo-scan-panel"><div class="photo-scan-heading"><strong>SCAN A QR FROM A PICTURE</strong><span class="muted">Take a new photo or choose an existing ticket image. NETZAR reads the QR inside the image.</span></div><div class="actions"><button class="btn" id="takeQrPicture" type="button">▣ TAKE PICTURE</button><button class="btn secondary" id="chooseQrPicture" type="button">CHOOSE PICTURE</button></div><input id="qrPictureCapture" type="file" accept="image/*" capture="environment" hidden><input id="qrPictureFile" type="file" accept="image/*" hidden><div id="qrPicturePreviewWrap" class="qr-picture-preview" hidden><img id="qrPicturePreview" alt="Selected ticket QR photo"><div class="muted" id="qrPictureName"></div></div><div id="imageQrReader" class="image-qr-reader" aria-hidden="true"></div><p class="muted" id="photoScanStatus">No picture selected yet. The QR is decoded on this page; the image is not uploaded to a server.</p></div>
 <div class="field"><label for="scannerJsonFile">IMPORT EVENT / A-B-C TICKET JSON</label><input id="scannerJsonFile" type="file" accept=".json,application/json"><p class="muted">Import the JSON file sent to this scanner. A, B or C accepts only that group. ABC accepts all three groups.</p></div><div class="stats"><div class="stat"><b id="scannerGroupLabel">NONE</b><span>IMPORTED GROUP</span></div><div class="stat"><b id="scannerScannedCount">0</b><span>SCANNED HERE</span></div><div class="stat"><b id="scannerRemainingCount">0</b><span>GROUP REMAINING</span></div></div><div class="muted" id="scannerImportStatus">No group file imported yet.</div>
 <div class="field"><label for="manualTicket">QR PAYLOAD / MANUAL TICKET DATA</label><input id="manualTicket" placeholder="Paste the complete NETZAR QR payload"></div><button class="btn dark" id="manualVerify" type="button">VERIFY TICKET</button><div class="scan-result" id="scanResult" role="status">Waiting for a ticket scan.</div></section></div></div>
 </section>
@@ -248,6 +251,37 @@ $('shareBtn').onclick=async()=>{
 function loadImage(src){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src})}
 $('exportGroup').onchange=()=>{const e=currentEvent();if(!e)return;assignTicketGroups(e);const g=$('exportGroup').value,counts=groupCounts(e.tickets);$('groupExportSummary').textContent=counts.map(x=>`Group ${x.group}: ${x.total} tickets (${x.used} scanned)`).join(' · ')+(g==='ABC'?' · This file includes A+B+C.':' · This file includes only Group '+g+'.')};
 $('exportBtn').onclick=()=>{const e=currentEvent();if(!e)return;assignTicketGroups(e);const allocation=$('exportGroup').value,allowed=allocation==='ABC'?['A','B','C']:[allocation],tickets=e.tickets.filter(t=>allowed.includes(t.group));const data={type:'NETZAR_TICKET_GROUP_EXPORT',version:1,exportedAt:new Date().toISOString(),allocation,event:{id:e.id,name:e.name,date:e.date,time:e.time,venue:e.venue||e.location||'',location:e.location||e.venue||'',mapsUrl:e.mapsUrl||'',imageData:e.imageData||'',createdBy:e.createdBy||''},ticketCount:tickets.length,groupCounts:groupCounts(e.tickets),tickets:tickets.map(t=>({...t}))};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=`${e.name.replace(/[^a-z0-9]+/gi,'-')}-GROUP-${allocation}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+async function scanQrPicture(file){
+ if(!file)return;
+ if(!file.type||!file.type.startsWith('image/')){showResult(false,'NOT AN IMAGE','Choose a JPG, PNG, WEBP or another supported image file.');return}
+ if(!window.Html5Qrcode){showResult(false,'SCANNER UNAVAILABLE','The QR image scanner library did not load. Check your internet connection and reload.');return}
+ try{
+  await stopCameraScanner();
+  $('qrPicturePreview').src=URL.createObjectURL(file);
+  $('qrPicturePreviewWrap').hidden=false;
+  $('qrPictureName').textContent=file.name||'Captured QR picture';
+  $('photoScanStatus').textContent='Reading the QR code inside your picture…';
+  $('takeQrPicture').disabled=true;$('chooseQrPicture').disabled=true;
+  if(scanner){try{scanner.clear()}catch{}scanner=null}
+  const imageScanner=new Html5Qrcode('imageQrReader',{formatsToSupport:[Html5QrcodeSupportedFormats.QR_CODE],verbose:false});
+  let decoded='';
+  try{decoded=await imageScanner.scanFile(file,false)}finally{try{imageScanner.clear()}catch{}}
+  $('manualTicket').value=decoded;
+  $('photoScanStatus').textContent='QR found. Checking the ticket record now…';
+  showResult(true,'QR DETECTED','The picture was decoded. Verifying the ticket…');
+  await verify(decoded);
+  $('photoScanStatus').textContent='Picture scanned. You can take or choose another ticket picture.';
+ }catch(err){
+  const message=String(err?.message||err||'No QR code could be read from this picture.');
+  $('photoScanStatus').textContent='Could not read a QR code. Try a clearer, brighter picture with the full QR visible.';
+  showResult(false,'QR NOT FOUND','No readable QR code was found in that picture. Try a sharper photo with the whole code visible.');
+  console.warn('NETZAR image QR scan:',message);
+ }finally{$('takeQrPicture').disabled=false;$('chooseQrPicture').disabled=false}
+}
+$('takeQrPicture').onclick=()=>$('qrPictureCapture').click();
+$('chooseQrPicture').onclick=()=>$('qrPictureFile').click();
+$('qrPictureCapture').addEventListener('change',ev=>{const file=ev.target.files?.[0];if(file)scanQrPicture(file);ev.target.value=''});
+$('qrPictureFile').addEventListener('change',ev=>{const file=ev.target.files?.[0];if(file)scanQrPicture(file);ev.target.value=''});
 async function stopCameraScanner(){if(scanner){try{if(scanner.isScanning)await scanner.stop()}catch(err){console.warn('Scanner stop:',err)}try{scanner.clear()}catch{}scanner=null}scannerBusy=false;$('startScan').disabled=false;$('stopScan').disabled=true}
 $('startScan').onclick=async()=>{
  if(scanner&&scanner.isScanning)return;
