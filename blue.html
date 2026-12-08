@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NETZAR - Blue Tickets</title>
+<link rel="icon" type="image/png" href="icons/netzar-icon.png">
 <style>
 :root{--blue:#1238e8;--yellow:#ffd500;--ink:#101a2c;--light:#eef2ff}
 *{box-sizing:border-box}
@@ -717,6 +718,16 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!blueCamera
 
 saveTickets();
 displayLatestTicket();
+renderTickets(ticketSearch.value);
+// Pick up profiles saved from other pages (e.g. poster.html) so they show here and are never overwritten.
+function refreshTickets(){
+  tickets=loadTickets();
+  selectedTicketId=tickets.length?tickets[tickets.length-1].ticketId:null;
+  displayLatestTicket();
+  renderTickets(ticketSearch.value);
+}
+window.addEventListener("storage",event=>{if(event.key===STORAGE_KEY||event.key===null)refreshTickets()});
+window.addEventListener("pageshow",refreshTickets);
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 </script>
 

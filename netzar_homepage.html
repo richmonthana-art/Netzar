@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Netzar — Home</title>
+<link rel="icon" type="image/webp" href="assets/netzar-favicon.webp">
 <style>
   :root { --ink:#101a2c; --yellow:#ffe52b; --green:#168b59; --blue:#1010ed; }
   * { box-sizing:border-box; }
@@ -147,8 +148,40 @@
 .backup-status.bad span{color:#b32626;border-color:#b32626}
 .backup-status:empty{display:none}
 </style>
+<style>
+.poster-btn{
+  position:fixed;
+  left:12px;
+  top:50%;
+  transform:translateY(-50%);
+  z-index:1000000;
+  display:block;
+  width:76px;
+  height:76px;
+  padding:0;
+  margin:0;
+  border:0;
+  border-radius:50%;
+  background:transparent;
+  box-shadow:none;
+  line-height:0;
+}
+.poster-btn img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+}
+.poster-btn:focus-visible{
+  outline:3px solid #1238e8;
+  outline-offset:4px;
+}
+</style>
 </head>
 <body>
+<a class="poster-btn" href="poster.html" aria-label="Go to homepage">
+  <img src="assets/nuclear-poster-logo.png" alt="Netzar poster logo">
+</a>
 
 <div class="backup-bar" role="group" aria-label="Backup">
   <button type="button" class="backup-btn" id="exportBtn">EXPORT</button>
