@@ -21,17 +21,15 @@
       <p>Turn sound into something you can see.</p>
     </header>
 
-    <nav class="soundprint-nav">
-      <button type="button" id="tabScan" class="scan-button"
-        aria-pressed="false">SCAN</button>
-
-      <div class="soundprint-bottom-tabs">
-        <button type="button" id="tabEncode" class="active"
-          aria-pressed="true">ENCODE SOUND</button>
-        <button type="button" id="tabDecode"
-          aria-pressed="false">DECODE SOUND</button>
-      </div>
-    </nav>
+ 
+<nav class="soundprint-nav">
+  <div class="soundprint-bottom-tabs">
+    <button type="button" id="tabEncode" class="active"
+      aria-pressed="true">ENCODE SOUND</button>
+    <button type="button" id="tabDecode"
+      aria-pressed="false">DECODE SOUND</button>
+  </div>
+</nav>
 
     <section id="encodeView" class="view">
       <label class="drop">Upload audio (MP3, WAV or OGG)
@@ -82,37 +80,7 @@
       <button type="button" id="reset" hidden>CLEAR</button>
     </section>
 
-    <section id="scanView" class="view" hidden>
-      <section class="scanner-panel">
-        <h2>CAMERA SCANNER</h2>
-        <p class="section-note">
-          Point your camera at a SoundPrint image and capture it.
-        </p>
-
-        <div class="camera-frame">
-          <video id="cameraVideo" autoplay muted playsinline></video>
-          <div class="camera-guide" aria-hidden="true"></div>
-        </div>
-
-        <p id="cameraStatus" class="status" role="status">
-          Start the camera to begin scanning.
-        </p>
-
-        <div class="camera-actions">
-          <button type="button" id="startCamera" class="primary">
-            START CAMERA
-          </button>
-          <button type="button" id="captureCamera" disabled>
-            CAPTURE & SCAN
-          </button>
-          <button type="button" id="stopCamera" class="small-button" disabled>
-            STOP CAMERA
-          </button>
-        </div>
-
-        <canvas id="cameraCanvas" hidden></canvas>
-      </section>
-
+   
       <section class="library-section">
         <h2>SCANNING INFORMATION</h2>
         <p class="section-note">

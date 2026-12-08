@@ -1,5 +1,5 @@
 
-// SoundPrint interface: encode, decode, local library and camera scan.
+// SoundPrint interface: encode, decode, local library and PNG sharing.
 'use strict';
 
 (function () {
@@ -31,8 +31,7 @@
 
   const views = {
     tabEncode: 'encodeView',
-    tabDecode: 'decodeView',
-    tabScan: 'scanView'
+    tabDecode: 'decodeView'
   };
 
   function show(view) {
@@ -44,16 +43,10 @@
     }
 
     if (view === 'decodeView') renderLibrary();
-
-    if (view !== 'scanView') stopCamera();
   }
 
   $('tabEncode').onclick = () => show('encodeView');
   $('tabDecode').onclick = () => show('decodeView');
-  $('tabScan').onclick = () => {
-    show('scanView');
-    if (!cameraStream) startCamera();
-  };
 
   // ---------- Object URL management ----------
 
@@ -151,8 +144,56 @@
   const deleteImage = id =>
     libraryRequest('readwrite', store => store.delete(id));
 
+  // ---------- Share saved PNG ----------
+
+  async function shareImage(record) {
+    const file = new File(
+      [record.blob],
+      record.name,
+      { type: 'image/png' }
+    );
+
+    try {
+      if (
+        navigator.share &&
+        (!navigator.canShare ||
+          navigator.canShare({ files: [file] }))
+      ) {
+        await navigator.share({
+          title: 'SoundPrint',
+          text: 'Here is my SoundPrint image.',
+          files: [file]
+        });
+
+        $('decodeStatus').textContent = 'PNG shared successfully.';
+      } else {
+        const url = URL.createObjectURL(record.blob);
+        const anchor = document.createElement('a');
+
+        anchor.href = url;
+        anchor.download = record.name;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        $('decodeStatus').textContent =
+          'File sharing is not supported here. PNG downloaded so you can attach it to a message.';
+      }
+    } catch (error) {
+      if (error.name !== 'AbortError') {
+        $('decodeStatus').textContent =
+          error.message || 'Could not share this PNG.';
+      }
+    }
+  }
+
+  // ---------- Render library ----------
+
   async function renderLibrary() {
     const target = $('library');
+
     release('library');
     target.replaceChildren();
 
@@ -172,18 +213,30 @@
       for (const record of records) {
         const imageUrl = link('library', record.blob);
 
-        const card = el('article', { className: 'library-card' },
+        const card = el('article', {
+          className: 'library-card'
+        },
           el('img', {
             src: imageUrl,
             alt: record.name
           }),
-          el('div', { className: 'library-details' },
-            el('strong', { textContent: record.name }),
+
+          el('div', {
+            className: 'library-details'
+          },
+            el('strong', {
+              textContent: record.name
+            }),
+
             el('span', {
               className: 'file-size',
               textContent: kb(record.blob.size)
             }),
-            el('div', { className: 'library-actions' },
+
+            el('div', {
+              className: 'library-actions'
+            },
+
               el('button', {
                 type: 'button',
                 className: 'primary',
@@ -194,6 +247,14 @@
                   })
                 ])
               }),
+
+              el('button', {
+                type: 'button',
+                className: 'share-button',
+                textContent: 'SHARE PNG',
+                onclick: () => shareImage(record)
+              }),
+
               el('button', {
                 type: 'button',
                 className: 'delete-button',
@@ -221,7 +282,8 @@
     } catch (error) {
       target.append(el('p', {
         className: 'empty-library',
-        textContent: error.message || 'Could not load your image library.'
+        textContent:
+          error.message || 'Could not load your image library.'
       }));
     }
   }
@@ -249,7 +311,8 @@
   async function samplesOf(buffer) {
     try {
       const context = new OfflineAudioContext(1, 1, 22050);
-      return (await context.decodeAudioData(buffer)).getChannelData(0);
+      return (await context.decodeAudioData(buffer))
+        .getChannelData(0);
     } catch (_) {
       return null;
     }
@@ -270,7 +333,9 @@
 
     try {
       if (file.size > SP.MAX_FILE) {
-        throw new Error('This prototype accepts files up to 25 MB.');
+        throw new Error(
+          'This prototype accepts files up to 25 MB.'
+        );
       }
 
       status('Reading audio…');
@@ -279,24 +344,36 @@
       const bytes = new Uint8Array(buffer.slice(0));
 
       if (!SP.detectFormat(bytes)) {
-        throw new Error('Not recognised as an MP3, WAV or OGG file.');
+        throw new Error(
+          'Not recognised as an MP3, WAV or OGG file.'
+        );
       }
 
       const samples = await samplesOf(buffer);
-      const result = await SP.encode(bytes, file.name, samples, status);
+
+      const result = await SP.encode(
+        bytes,
+        file.name,
+        samples,
+        status
+      );
 
       for (const image of result.images) {
         const url = link('encode', image.blob);
 
-        $('results').append(el('div', { className: 'card' },
+        $('results').append(el('div', {
+          className: 'card'
+        },
           el('img', {
             src: url,
             alt: image.name
           }),
+
           el('div', {
             textContent:
               `${image.name} · ${image.width}×${image.height} · ${kb(image.blob.size)}`
           }),
+
           el('a', {
             className: 'download',
             href: url,
@@ -387,10 +464,14 @@
       className: 'card current-audio'
     },
       el('strong', {
-        textContent: `${file.name} · ${kb(file.bytes.length)}`
+        textContent:
+          `${file.name} · ${kb(file.bytes.length)}`
       }),
+
       note,
+
       ...(player ? [player] : []),
+
       el('a', {
         className: 'download',
         href: url,
@@ -419,7 +500,8 @@
 
     const playAttempt = player.play();
 
-    if (playAttempt && typeof playAttempt.catch === 'function') {
+    if (playAttempt &&
+        typeof playAttempt.catch === 'function') {
       playAttempt.catch(() => {
         $('decodeStatus').textContent =
           `Recovered ${file.name}. Press PLAY to start the audio.`;
@@ -458,11 +540,20 @@
     target.replaceChildren();
 
     for (const file of files) {
-      const row = el('div', { className: 'import-row' },
-        el('div', { className: 'import-name' },
-          el('strong', { textContent: file.name }),
-          el('span', { textContent: kb(file.size) })
+      const row = el('div', {
+        className: 'import-row'
+      },
+        el('div', {
+          className: 'import-name'
+        },
+          el('strong', {
+            textContent: file.name
+          }),
+          el('span', {
+            textContent: kb(file.size)
+          })
         ),
+
         el('button', {
           type: 'button',
           className: 'save-button',
@@ -480,9 +571,11 @@
 
               button.textContent = 'SAVED';
               button.classList.add('saved');
+
               await renderLibrary();
             } catch (error) {
               button.disabled = false;
+
               $('decodeStatus').textContent =
                 error.message || 'Could not save this PNG.';
             }
@@ -496,12 +589,16 @@
 
   async function decodeFiles(files) {
     for (const file of files) {
-      $('decodeStatus').textContent = `Decoding ${file.name}…`;
+      $('decodeStatus').textContent =
+        `Decoding ${file.name}…`;
+
       await SP.pause();
 
       try {
         if (file.size > 20 * 1048576) {
-          throw new Error('This file is too large to be a SoundPrint image.');
+          throw new Error(
+            'This file is too large to be a SoundPrint image.'
+          );
         }
 
         const part = await SP.readPart(
@@ -577,140 +674,11 @@
   $('reset').onclick = () => {
     sets.clear();
     stopCurrentPlayback();
+
     $('incoming').replaceChildren();
     $('problems').replaceChildren();
     $('decodeStatus').textContent = '';
     $('reset').hidden = true;
-  };
-
-  // ---------- Camera scanner ----------
-
-  let cameraStream = null;
-
-  function cameraMessage(message) {
-    $('cameraStatus').textContent = message;
-  }
-
-  function stopCamera() {
-    if (cameraStream) {
-      cameraStream.getTracks().forEach(track => track.stop());
-      cameraStream = null;
-    }
-
-    $('cameraVideo').srcObject = null;
-    $('startCamera').disabled = false;
-    $('captureCamera').disabled = true;
-    $('stopCamera').disabled = true;
-  }
-
-  async function startCamera() {
-    cameraMessage('Requesting camera permission…');
-    $('cameraProblems').textContent = '';
-
-    if (!navigator.mediaDevices ||
-        !navigator.mediaDevices.getUserMedia) {
-      cameraMessage(
-        'Camera access is unavailable. Open SoundPrint using HTTPS or localhost in a supported browser.'
-      );
-      return;
-    }
-
-    try {
-      stopCamera();
-
-      cameraStream = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: {
-          facingMode: { ideal: 'environment' },
-          width: { ideal: 1920 },
-          height: { ideal: 1080 }
-        }
-      });
-
-      $('cameraVideo').srcObject = cameraStream;
-      await $('cameraVideo').play();
-
-      $('startCamera').disabled = true;
-      $('captureCamera').disabled = false;
-      $('stopCamera').disabled = false;
-
-      cameraMessage(
-        'Camera ready. Position the SoundPrint image and capture it.'
-      );
-    } catch (error) {
-      stopCamera();
-
-      cameraMessage(
-        error.name === 'NotAllowedError'
-          ? 'Camera permission was denied. Allow camera access in your browser settings and try again.'
-          : error.message || 'Could not start the camera.'
-      );
-    }
-  }
-
-  async function captureCamera() {
-    const video = $('cameraVideo');
-    const canvas = $('cameraCanvas');
-    const context = canvas.getContext('2d', {
-      willReadFrequently: true
-    });
-
-    if (!cameraStream || !video.videoWidth || !video.videoHeight) {
-      cameraMessage('Start the camera before capturing.');
-      return;
-    }
-
-    $('captureCamera').disabled = true;
-    cameraMessage('Capturing image…');
-    $('cameraProblems').textContent = '';
-
-    try {
-      // Keep the captured image within the decoder's maximum dimensions.
-      const scale = Math.min(
-        1,
-        2048 / video.videoWidth,
-        2048 / video.videoHeight
-      );
-
-      canvas.width = Math.round(video.videoWidth * scale);
-      canvas.height = Math.round(video.videoHeight * scale);
-
-      context.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-      const blob = await new Promise((resolve, reject) => {
-        canvas.toBlob(result => {
-          if (result) resolve(result);
-          else reject(new Error('Could not capture the camera image.'));
-        }, 'image/png');
-      });
-
-      const file = new File(
-        [blob],
-        `camera-scan-${Date.now()}.png`,
-        { type: 'image/png' }
-      );
-
-      cameraMessage('Attempting to read captured SoundPrint…');
-
-      // Reuse the existing decoder and multi-part recovery system.
-      processFiles([file]);
-
-      cameraMessage(
-        'Capture submitted. Check the decoding result below. ' +
-        'If this was a photograph, the original pixel data may have changed.'
-      );
-    } catch (error) {
-      cameraMessage(error.message || 'Camera capture failed.');
-    } finally {
-      $('captureCamera').disabled = !cameraStream;
-    }
-  }
-
-  $('startCamera').onclick = startCamera;
-  $('captureCamera').onclick = captureCamera;
-  $('stopCamera').onclick = () => {
-    stopCamera();
-    cameraMessage('Camera stopped.');
   };
 
   // ---------- Browser support and startup ----------
@@ -726,8 +694,11 @@
     $('generate').disabled = true;
   }
 
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    navigator.serviceWorker.register('service-worker.js').catch(() => {});
+  if ('serviceWorker' in navigator &&
+      location.protocol !== 'file:') {
+    navigator.serviceWorker
+      .register('service-worker.js')
+      .catch(() => {});
   }
 
   renderLibrary();

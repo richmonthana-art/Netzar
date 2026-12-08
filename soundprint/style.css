@@ -116,9 +116,8 @@ header p {
 
 .soundprint-nav {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
+  justify-content: center;
+  width: 100%;
   margin-bottom: 22px;
 }
 
@@ -161,33 +160,15 @@ button:disabled {
   cursor: default;
 }
 
-.soundprint-bottom-tabs button {
+nav button {
   min-height: 54px;
   font-size: 13px;
 }
 
-.soundprint-bottom-tabs button.active {
+nav button.active {
   background: var(--yellow);
   border-color: var(--ink);
   box-shadow: 0 5px 0 var(--ink);
-}
-
-.scan-button {
-  width: min(260px, 75%);
-  min-height: 58px;
-  background: var(--purple);
-  color: #ffffff;
-  border: 3px solid var(--ink);
-  border-radius: 17px;
-  font-size: 16px;
-  font-weight: 1000;
-  box-shadow: 0 5px 0 var(--ink);
-}
-
-.scan-button.active {
-  background: #5b168f;
-  box-shadow: 0 2px 0 var(--ink);
-  transform: translateY(3px);
 }
 
 /* PAGE CONTENT */
@@ -268,67 +249,6 @@ input[type="file"]:focus {
   min-height: 1.3em;
   color: var(--ink);
   padding: 4px;
-}
-
-/* CAMERA SCANNER */
-
-.scanner-panel {
-  display: grid;
-  gap: 14px;
-  padding: 18px;
-  border: 3px solid var(--ink);
-  border-radius: 22px;
-  background: #ffffff;
-  box-shadow: var(--shadow);
-}
-
-.scanner-panel h2 {
-  margin: 0;
-  text-align: center;
-  font-size: 19px;
-  font-weight: 1000;
-}
-
-.camera-frame {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border: 3px solid var(--ink);
-  border-radius: 17px;
-  background: #101a2c;
-}
-
-.camera-frame video {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.camera-guide {
-  position: absolute;
-  inset: 12%;
-  border: 2px solid rgba(255, 229, 43, .95);
-  border-radius: 12px;
-  pointer-events: none;
-  box-shadow: 0 0 0 1000px rgba(0, 0, 0, .12);
-}
-
-.camera-actions {
-  display: grid;
-  gap: 10px;
-}
-
-.camera-actions .small-button {
-  background: #e3f2fd;
-}
-
-#cameraProblems {
-  color: #b32626;
-  font-size: 13px;
-  font-weight: 700;
-  overflow-wrap: anywhere;
 }
 
 /* IMAGE AND AUDIO CARDS */
@@ -455,7 +375,8 @@ input[type="file"]:focus {
 }
 
 .save-button,
-.delete-button {
+.delete-button,
+.share-button {
   padding: 10px 12px;
   font-size: 11px;
   flex-shrink: 0;
@@ -495,6 +416,12 @@ input[type="file"]:focus {
 
 .library-actions .primary {
   background: var(--yellow);
+}
+
+.share-button {
+  background: #e9ddff;
+  border-color: var(--purple);
+  color: #5b168f;
 }
 
 .delete-button {
@@ -561,11 +488,11 @@ footer strong {
     letter-spacing: .08em;
   }
 
-  .soundprint-bottom-tabs {
+  nav {
     gap: 8px;
   }
 
-  .soundprint-bottom-tabs button {
+  nav button {
     padding: 12px 7px;
     font-size: 11px;
   }
