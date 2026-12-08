@@ -5,7 +5,7 @@
 'use strict';
 
 const CACHE_PREFIX = 'netzar-';
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 const APP_CACHE = `${CACHE_PREFIX}app-${CACHE_VERSION}`;
 const PAGE_CACHE = `${CACHE_PREFIX}pages-${CACHE_VERSION}`;
 const ASSET_CACHE = `${CACHE_PREFIX}assets-${CACHE_VERSION}`;
@@ -25,6 +25,13 @@ const CORE_FILES = [
   './netzar_page_two.html',
   './blue.html',
   './green.html',
+  './index.html',
+  './manifest.webmanifest',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon.png',
+  './icons/favicon-32.png',
   './sw.js'
 ];
 

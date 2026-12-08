@@ -1,0 +1,25 @@
+NETZAR - INSTALLABLE APP PACK (icon = your logo)
+
+COPY INTO YOUR NETZAR FOLDER (next to netzar_homepage.html), replacing same names:
+  manifest.webmanifest
+  icons/            (whole folder)
+  index.html, netzar_player.html, sw.js, main.js, package.json
+Back up first.
+
+PHONE + DESKTOP (browser install) - must be served over HTTPS or localhost,
+not by double-clicking the file:
+  1. Put the folder on HTTPS hosting (Netlify, GitHub Pages, Firebase Hosting...)
+     or test locally with VS Code Live Server.
+  2. Open the site ONCE while online so the service worker caches the app.
+  3. Android Chrome: menu > Install app / Add to Home screen.
+     iPhone Safari: Share > Add to Home Screen.
+     Desktop Chrome/Edge: install icon at the right of the address bar.
+  If an older NETZAR worker is cached: F12 > Application > Service workers >
+  Unregister, then reload.
+
+WINDOWS/MAC/LINUX DESKTOP APP (Electron): window icon is already set.
+  npm start      -> run it
+  npm run dist   -> build the Windows installer with your logo as app icon
+
+Icons: icon-192/512 (any), icon-maskable-* (Android round/squircle crop),
+apple-touch-icon (iPhone), favicon-32, icon.ico (Windows).

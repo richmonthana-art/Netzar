@@ -25,7 +25,14 @@
       "!node_modules/.cache/**/*"
     ],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "icons/icon.ico"
+    },
+    "mac": {
+      "icon": "icons/icon-512.png"
+    },
+    "linux": {
+      "icon": "icons/icon-512.png"
     }
   }
 }

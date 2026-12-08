@@ -11,6 +11,7 @@ function createWindow() {
     minWidth: 900,
     minHeight: 650,
     title: "NETZAR",
+    icon: path.join(__dirname, "icons", "icon-512.png"),
     backgroundColor: "#ffffff",
     webPreferences: {
       contextIsolation: true,
