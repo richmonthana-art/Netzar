@@ -12,7 +12,8 @@ body{margin:0;padding:20px;background:#fff;color:var(--ink);font-family:Arial,He
 .ticket-top{min-height:125px;display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:2px solid #e5e9f5}
 .blue-circle{width:35px;height:35px;border-radius:50%;border:3px solid var(--yellow);background:var(--blue);cursor:pointer;flex-shrink:0}
 .ticket-center-image{width:105px;height:105px;display:flex;align-items:center;justify-content:center;margin:auto;overflow:hidden}
-#ticketQR{width:100px;height:100px;display:flex;align-items:center;justify-content:center}
+#ticketQR{width:100px;height:100px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#ticketQR:focus-visible{outline:4px solid var(--yellow);outline-offset:4px}
 #ticketQR canvas,#ticketQR img{max-width:100px;max-height:100px;display:block}
 .qr-placeholder{width:100%;text-align:center;font-size:11px;font-weight:700;color:#8290ad}
 .search-section{margin-top:12px;border:2px solid var(--blue);border-radius:15px;overflow:hidden;background:#fff}
@@ -118,6 +119,25 @@ button:active,.location-action:active{transform:translateY(2px);box-shadow:0 2px
 .top a:hover{transform:translateY(-2px)}
 @media(max-width:480px){.top{padding:14px 12px;gap:9px}.brand{font-size:17px}.brand small{font-size:8px;letter-spacing:.1em}.top a{font-size:10px;padding:8px 9px}}
 
+
+.profile-edit-button{margin:12px auto 0;display:block;min-width:120px;padding:10px 24px;background:#ffd500;color:#101a2c;border:2px solid #101a2c;border-radius:999px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 #101a2c}
+.profile-edit-modal[hidden]{display:none!important}
+.profile-edit-modal{position:fixed;inset:0;z-index:10002;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,14,38,.78)}
+.profile-edit-dialog{width:min(94vw,480px);max-height:92vh;overflow:auto;background:#fff;border:3px solid #101a2c;border-radius:22px;padding:20px;box-shadow:0 16px 50px #0005}
+.profile-edit-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.profile-edit-head h2{margin:0;color:#1238e8;font-size:20px}
+.profile-edit-close{width:40px;height:40px;border:2px solid #101a2c;border-radius:50%;background:#ffd500;font-size:24px;line-height:1;cursor:pointer}
+.profile-edit-fields{display:grid;gap:12px}
+.profile-edit-fields label{display:block;font-size:13px;font-weight:800;color:#25304a}
+.profile-edit-fields input{width:100%;margin-top:5px;padding:12px;border:1px solid #cfd7f3;border-radius:10px;font:inherit;font-size:14px}
+.profile-edit-hint{font-size:12px;color:#64708a;margin:6px 0 0}
+.profile-edit-actions{display:flex;gap:10px;margin-top:16px}
+.profile-edit-actions button{flex:1;min-height:44px;padding:10px;border-radius:999px;font-weight:900;cursor:pointer}
+#saveProfileEdits{background:#1238e8;color:#fff}
+#cancelProfileEdits{background:#fff;color:#1238e8}
+#profileEditStatus{min-height:18px;margin:10px 0 0;font-size:13px;color:#526078}
+@media(max-width:430px){.profile-edit-dialog{padding:16px}.profile-edit-actions{flex-direction:column}}
+
 </style>
 <style>
 #netzarInBetween {
@@ -180,6 +200,7 @@ button:active,.location-action:active{transform:translateY(2px);box-shadow:0 2px
     <div id="currentProfileQR"><div class="qr-placeholder">NO SAVED PROFILE</div></div>
     <p style="margin:7px 0 0;color:#1238e8;font-size:11px;font-weight:800">TAP QR TO VIEW BIGGER</p>
     <p id="currentProfileName">Create or update your profile on front (3).html</p>
+    <button type="button" class="profile-edit-button" id="openProfileEditor">QR</button>
   </section>
   <section class="ticket-top">
     <div style="width:35px"></div>
@@ -241,6 +262,28 @@ button:active,.location-action:active{transform:translateY(2px);box-shadow:0 2px
     <p class="profile-zoom-hint">Show this larger QR code to a scanner</p>
   </div>
 </div>
+
+<section class="profile-edit-modal" id="profileEditModal" role="dialog" aria-modal="true" aria-labelledby="profileEditTitle" hidden>
+  <div class="profile-edit-dialog">
+    <div class="profile-edit-head">
+      <h2 id="profileEditTitle">Edit Current Profile</h2>
+      <button type="button" class="profile-edit-close" id="closeProfileEditor" aria-label="Close">×</button>
+    </div>
+    <div class="profile-edit-fields">
+      <label>Username<input id="editProfileUsername" type="text" autocomplete="username" placeholder="Username"></label>
+      <label>Phone number<input id="editProfilePhone" type="tel" autocomplete="tel" placeholder="Phone number"></label>
+      <label>Facebook <span style="font-weight:400">(optional)</span><input id="editProfileFacebook" type="text" autocomplete="off" placeholder="(optional)"></label>
+      <label>Location<input id="editProfileLocation" type="text" autocomplete="street-address" placeholder="Enter your location"></label>
+    </div>
+    <p class="profile-edit-hint">You can enter an address or place name. <a id="editProfileMapLink" href="https://www.google.com/maps" target="_blank" rel="noopener">Open Google Maps</a> to find your location.</p>
+    <p id="profileEditStatus" role="status" aria-live="polite"></p>
+    <div class="profile-edit-actions">
+      <button type="button" id="saveProfileEdits">SAVE PROFILE</button>
+      <button type="button" id="cancelProfileEdits">CANCEL</button>
+    </div>
+  </div>
+</section>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script>
@@ -260,6 +303,7 @@ const largeCurrentProfileQR=document.getElementById("largeCurrentProfileQR");
 const largeCurrentProfileName=document.getElementById("largeCurrentProfileName");
 const activeProfileQrAtTop=document.getElementById("activeProfileQrAtTop");
 let currentProfilePayload="";
+let zoomReturnFocus=null;
 const PROFILE_DB_NAME="NetzarInternalDB";
 const PROFILE_DB_VERSION=2;
 const PROFILE_STORE_NAME="profiles";
@@ -278,6 +322,94 @@ async function getActiveProfile(){
   try{return await new Promise((resolve,reject)=>{const tx=db.transaction(PROFILE_STORE_NAME,"readonly");const req=tx.objectStore(PROFILE_STORE_NAME).get(ACTIVE_PROFILE_KEY);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error)})}
   finally{db.close()}
 }
+
+const profileEditModal=document.getElementById("profileEditModal");
+const profileEditStatus=document.getElementById("profileEditStatus");
+const editProfileMapLink=document.getElementById("editProfileMapLink");
+function updateProfileMapLink(){
+  const place=document.getElementById("editProfileLocation").value.trim();
+  editProfileMapLink.href=place
+    ? "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(place)
+    : "https://www.google.com/maps";
+}
+async function openProfileEditor(){
+  profileEditStatus.textContent="Loading current profile…";
+  profileEditModal.hidden=false;
+  document.body.style.overflow="hidden";
+  try{
+    const profile=await getActiveProfile()||{};
+    document.getElementById("editProfileUsername").value=profile.username||"";
+    document.getElementById("editProfilePhone").value=profile.phone||"";
+    document.getElementById("editProfileFacebook").value=profile.facebook||"";
+    document.getElementById("editProfileLocation").value=profile.location||"";
+    updateProfileMapLink();
+    profileEditStatus.textContent=profile.profileId?"Edit the details and save your updated profile.":"Enter your profile details and save.";
+    document.getElementById("editProfileUsername").focus();
+  }catch(error){
+    profileEditStatus.textContent="Could not load your saved profile. Please try again.";
+  }
+}
+function closeProfileEditor(){
+  profileEditModal.hidden=true;
+  document.body.style.overflow="";
+}
+async function saveProfileEdits(){
+  const username=document.getElementById("editProfileUsername").value.trim();
+  const phone=document.getElementById("editProfilePhone").value.trim();
+  const facebook=document.getElementById("editProfileFacebook").value.trim();
+  const locationValue=document.getElementById("editProfileLocation").value.trim();
+  if(!username){profileEditStatus.textContent="Please enter a username.";document.getElementById("editProfileUsername").focus();return}
+  if(!phone){profileEditStatus.textContent="Please enter a phone number.";document.getElementById("editProfilePhone").focus();return}
+  const saveButton=document.getElementById("saveProfileEdits");
+  saveButton.disabled=true;
+  profileEditStatus.textContent="Saving your profile…";
+  try{
+    const db=await openProfileDatabase();
+    try{
+      const existing=await new Promise((resolve,reject)=>{
+        const tx=db.transaction(PROFILE_STORE_NAME,"readonly");
+        const req=tx.objectStore(PROFILE_STORE_NAME).get(ACTIVE_PROFILE_KEY);
+        req.onsuccess=()=>resolve(req.result||null);
+        req.onerror=()=>reject(req.error);
+      });
+      const profile={
+        ...(existing||{}),
+        id:ACTIVE_PROFILE_KEY,
+        profileId:(existing&&existing.profileId)||("NZ-"+Date.now().toString(36).toUpperCase()),
+        username,phone,facebook,location:locationValue,
+        updatedAt:new Date().toISOString()
+      };
+      await new Promise((resolve,reject)=>{
+        const tx=db.transaction(PROFILE_STORE_NAME,"readwrite");
+        tx.objectStore(PROFILE_STORE_NAME).put(profile);
+        tx.oncomplete=resolve;
+        tx.onerror=()=>reject(tx.error||new Error("Could not save profile"));
+        tx.onabort=()=>reject(tx.error||new Error("Profile save was cancelled"));
+      });
+    }finally{db.close()}
+    localStorage.setItem("netzarProfileUpdatedAt",String(Date.now()));
+    if("BroadcastChannel" in window){
+      const channel=new BroadcastChannel("netzar-profile-updates");
+      channel.postMessage({type:"profile-updated"});
+      channel.close();
+    }
+    await showCurrentProfileQR();
+    closeProfileEditor();
+    statusMessage.textContent="Your current profile has been updated.";
+  }catch(error){
+    profileEditStatus.textContent="Could not save your profile. Please try again.";
+  }finally{
+    saveButton.disabled=false;
+  }
+}
+document.getElementById("openProfileEditor").addEventListener("click",openProfileEditor);
+document.getElementById("closeProfileEditor").addEventListener("click",closeProfileEditor);
+document.getElementById("cancelProfileEdits").addEventListener("click",closeProfileEditor);
+document.getElementById("saveProfileEdits").addEventListener("click",saveProfileEdits);
+document.getElementById("editProfileLocation").addEventListener("input",updateProfileMapLink);
+profileEditModal.addEventListener("click",event=>{if(event.target===profileEditModal)closeProfileEditor()});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!profileEditModal.hidden)closeProfileEditor()});
+
 async function showCurrentProfileQR(){
   currentProfileQR.innerHTML="";
   currentProfileName.textContent="Loading saved NETZAR profile…";
@@ -299,19 +431,33 @@ async function showCurrentProfileQR(){
     currentProfileName.textContent="Open front (3).html and save your profile, then reload this page.";
   }
 }
-function openProfileZoom(){
-  if(!currentProfilePayload||typeof QRCode==="undefined")return;
+function openQrZoom(payload,title,returnFocus){
+  if(!payload||typeof QRCode==="undefined")return;
+  zoomReturnFocus=returnFocus||activeProfileQrAtTop;
   largeCurrentProfileQR.innerHTML="";
-  new QRCode(largeCurrentProfileQR,{text:currentProfilePayload,width:360,height:360,colorDark:"#1238e8",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});
-  largeCurrentProfileName.textContent=currentProfileName.textContent;
+  new QRCode(largeCurrentProfileQR,{text:payload,width:360,height:360,colorDark:"#1238e8",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});
+  largeCurrentProfileName.textContent=title||"NETZAR QR";
   profileZoomModal.hidden=false;profileZoomModal.setAttribute("aria-hidden","false");
   document.body.style.overflow="hidden";
   document.getElementById("closeProfileZoom").focus();
 }
-function closeProfileZoom(){profileZoomModal.hidden=true;profileZoomModal.setAttribute("aria-hidden","true");document.body.style.overflow="";activeProfileQrAtTop.focus();}
+function openProfileZoom(){openQrZoom(currentProfilePayload,currentProfileName.textContent,activeProfileQrAtTop)}
+function openSelectedTicketZoom(){
+  const ticket=tickets.find(item=>item.ticketId===selectedTicketId);
+  if(!ticket){statusMessage.textContent="Select a saved ticket first to enlarge its QR.";return}
+  openQrZoom(getTicketPayload(ticket),ticket.username||ticket.reference||"Selected blue ticket",ticketQR);
+}
+function closeProfileZoom(){
+  profileZoomModal.hidden=true;profileZoomModal.setAttribute("aria-hidden","true");document.body.style.overflow="";
+  const target=zoomReturnFocus||activeProfileQrAtTop;zoomReturnFocus=null;
+  if(target&&typeof target.focus==="function")target.focus();
+}
 activeProfileQrAtTop.setAttribute("role","button");activeProfileQrAtTop.setAttribute("tabindex","0");activeProfileQrAtTop.setAttribute("aria-label","View current profile QR larger");
 activeProfileQrAtTop.addEventListener("click",openProfileZoom);
 activeProfileQrAtTop.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openProfileZoom()}});
+ticketQR.setAttribute("role","button");ticketQR.setAttribute("tabindex","0");ticketQR.setAttribute("aria-label","View selected ticket QR larger");
+ticketQR.addEventListener("click",openSelectedTicketZoom);
+ticketQR.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openSelectedTicketZoom()}});
 document.getElementById("closeProfileZoom").addEventListener("click",closeProfileZoom);
 profileZoomModal.addEventListener("click",event=>{if(event.target===profileZoomModal)closeProfileZoom()});
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!profileZoomModal.hidden)closeProfileZoom()});
@@ -344,13 +490,22 @@ function renderTickets(search=""){
   const actions=document.createElement("div");actions.className="ticket-actions";
   const viewButton=document.createElement("button");viewButton.textContent="VIEW";viewButton.onclick=()=>{displayTicketQR(ticket);statusMessage.textContent="Displaying QR for "+(ticket.username||ticket.reference||"selected ticket")};
   if(ticket.ticketType==="contact"){
+   const callButton=document.createElement("button");callButton.textContent="CALL";callButton.className="call-saved-contact";callButton.onclick=()=>{
+    // Read the number from this saved profile's QR data.
+    let phone="";
+    try{phone=String(JSON.parse(getTicketPayload(ticket)).phone||"").trim()}catch{}
+    if(!phone){statusMessage.textContent="This saved profile has no phone number.";return}
+    const telNumber=phone.replace(/[^0-9+*#,;]/g,"");
+    if(!telNumber||!/[0-9]/.test(telNumber)){statusMessage.textContent="This saved profile has no valid phone number.";return}
+    window.location.href="tel:"+telNumber;
+   };
    const locationButton=document.createElement("button");locationButton.textContent="LOCATION";locationButton.className="find-saved-location";locationButton.onclick=()=>{
     const destination=String(ticket.mapUrl||ticket.location||"").trim();
     if(!destination){statusMessage.textContent="This saved profile has no location.";return}
     const mapUrl=/^https?:\/\//i.test(destination)?destination:"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(destination);
     window.open(mapUrl,"_blank","noopener,noreferrer");
    };
-   actions.append(viewButton,locationButton);
+   actions.append(callButton,viewButton,locationButton);
   }else actions.append(viewButton);
   const deleteButton=document.createElement("button");deleteButton.textContent="×";deleteButton.className="delete-button";deleteButton.title="Delete ticket";deleteButton.onclick=()=>{const originalIndex=tickets.findIndex(item=>item.ticketId===ticket.ticketId);if(originalIndex!==-1){const wasSelected=selectedTicketId===ticket.ticketId;tickets.splice(originalIndex,1);saveTickets();if(wasSelected){if(tickets.length)displayLatestTicket();else{selectedTicketId=null;displayTicketQR(null)}}else renderTickets(ticketSearch.value);statusMessage.textContent="Ticket deleted."}};
   const betweenButton = document.createElement("button");

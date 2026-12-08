@@ -136,8 +136,26 @@
   100% { transform: translate(180px,10px) rotate(-2deg); }
 }
 </style>
+<style>
+.backup-bar{position:absolute;top:14px;left:0;right:0;z-index:6;display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:0 12px;pointer-events:none}
+.backup-btn{pointer-events:auto;border:3px solid var(--ink,#101a2c);background:var(--yellow,#ffe52b);color:var(--ink,#101a2c);border-radius:999px;padding:10px 26px;font:inherit;font-size:15px;font-weight:900;letter-spacing:.06em;cursor:pointer;box-shadow:0 4px 0 var(--ink,#101a2c);transition:transform .15s}
+.backup-btn:hover:not(:disabled){transform:translateY(-2px)}
+.backup-btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--ink,#101a2c)}
+.backup-btn:disabled{opacity:.55;cursor:default}
+.backup-status{flex-basis:100%;margin:0;text-align:center;font-size:13px;font-weight:800;color:var(--ink,#101a2c)}
+.backup-status span{display:inline-block;padding:5px 12px;border:2px solid var(--ink,#101a2c);border-radius:999px;background:#fff}
+.backup-status.bad span{color:#b32626;border-color:#b32626}
+.backup-status:empty{display:none}
+</style>
 </head>
 <body>
+
+<div class="backup-bar" role="group" aria-label="Backup">
+  <button type="button" class="backup-btn" id="exportBtn">EXPORT</button>
+  <button type="button" class="backup-btn" id="importBtn">IMPORT</button>
+  <input type="file" id="importFile" accept=".json,application/json" hidden>
+  <p class="backup-status" id="backupStatus" role="status"></p>
+</div>
 
 <div id="hydroPromo">
   <button id="hydroPromoClose" type="button">×</button>
@@ -270,6 +288,241 @@
       this.setAttribute('aria-label', paused ? 'Play music' : 'Pause music');
     });
   }
+})();
+</script>
+
+<script>
+/* NETZAR backup: EXPORT saves all localStorage and IndexedDB data to one .json file.
+   IMPORT reads that file back, overwriting items with the same key/ID and keeping the rest. */
+(() => {
+  'use strict';
+  const FORMAT = 1;
+  const KNOWN_DBS = ['NetzarInternalDB', 'netzar_red_ticket_store', 'SoundPrintLibrary'];
+  const SKIP_DB = /^firebase/i; // Firebase sign-in data belongs to one browser; never copy it between devices.
+  const $ = id => document.getElementById(id);
+  const exportBtn = $('exportBtn'), importBtn = $('importBtn'), fileInput = $('importFile'), statusEl = $('backupStatus');
+
+  function say(text, bad) {
+    statusEl.className = 'backup-status' + (bad ? ' bad' : '');
+    statusEl.textContent = '';
+    if (text) { const s = document.createElement('span'); s.textContent = text; statusEl.appendChild(s); }
+  }
+  function busy(on) { exportBtn.disabled = importBtn.disabled = on; }
+
+  // ---------- value <-> JSON ----------
+  const blobToBase64 = blob => new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1] || '');
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(blob);
+  });
+  function base64ToBytes(b64) {
+    const bin = atob(b64), out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  const VIEWS = ['Int8Array','Uint8Array','Uint8ClampedArray','Int16Array','Uint16Array','Int32Array','Uint32Array','Float32Array','Float64Array','BigInt64Array','BigUint64Array','DataView'];
+
+  async function enc(v) {
+    if (v === undefined) return { $t: 'undef' };
+    if (v === null || typeof v === 'string' || typeof v === 'boolean') return v;
+    if (typeof v === 'number') return Number.isFinite(v) ? v : { $t: 'num', v: String(v) };
+    if (typeof v === 'bigint') return { $t: 'big', v: v.toString() };
+    if (typeof v !== 'object') return null;
+    if (v instanceof Blob) return { $t: 'blob', type: v.type, name: v.name, lastModified: v.lastModified, data: await blobToBase64(v) };
+    if (v instanceof Date) return { $t: 'date', v: v.getTime() };
+    if (v instanceof ArrayBuffer) return { $t: 'ab', data: await blobToBase64(new Blob([v])) };
+    if (ArrayBuffer.isView(v)) {
+      return { $t: 'view', kind: v.constructor.name, data: await blobToBase64(new Blob([v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength)])) };
+    }
+    if (Array.isArray(v)) { const out = []; for (const x of v) out.push(await enc(x)); return out; }
+    if (v instanceof Map) { const out = []; for (const [k, x] of v) out.push([await enc(k), await enc(x)]); return { $t: 'map', v: out }; }
+    if (v instanceof Set) { const out = []; for (const x of v) out.push(await enc(x)); return { $t: 'set', v: out }; }
+    const o = {};
+    for (const k of Object.keys(v)) o[k] = await enc(v[k]);
+    return Object.prototype.hasOwnProperty.call(v, '$t') ? { $t: 'obj', v: o } : o;
+  }
+
+  function dec(v) {
+    if (v === null || typeof v !== 'object') return v;
+    if (Array.isArray(v)) return v.map(dec);
+    switch (v.$t) {
+      case 'undef': return undefined;
+      case 'num': return Number(v.v);
+      case 'big': return BigInt(v.v);
+      case 'blob': {
+        const blob = new Blob([base64ToBytes(v.data)], { type: v.type || '' });
+        return v.name !== undefined && typeof File === 'function' ? new File([blob], v.name, { type: v.type || '', lastModified: v.lastModified }) : blob;
+      }
+      case 'date': return new Date(v.v);
+      case 'ab': return base64ToBytes(v.data).buffer;
+      case 'view': {
+        const buf = base64ToBytes(v.data).buffer;
+        return VIEWS.includes(v.kind) ? new globalThis[v.kind](buf) : new Uint8Array(buf);
+      }
+      case 'map': return new Map(v.v.map(([k, x]) => [dec(k), dec(x)]));
+      case 'set': return new Set(v.v.map(dec));
+      case 'obj': v = v.v; break;
+    }
+    const o = {};
+    for (const k of Object.keys(v)) o[k] = dec(v[k]);
+    return o;
+  }
+
+  // ---------- IndexedDB ----------
+  function openExisting(name) {
+    return new Promise((resolve, reject) => {
+      const r = indexedDB.open(name); // no version: never creates a new schema or upgrades an old one
+      let missing = false;
+      r.onupgradeneeded = e => { if (e.oldVersion === 0) { missing = true; r.transaction.abort(); } };
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(missing ? Object.assign(new Error('missing'), { missing: true }) : r.error);
+    });
+  }
+
+  async function exportDb(name) {
+    const db = await openExisting(name);
+    try {
+      const raw = [];
+      for (const storeName of [...db.objectStoreNames]) {
+        const tx = db.transaction(storeName, 'readonly');
+        const store = tx.objectStore(storeName);
+        const records = [];
+        await new Promise((resolve, reject) => {
+          const c = store.openCursor();
+          c.onsuccess = () => { const cur = c.result; if (cur) { records.push([cur.key, cur.value]); cur.continue(); } else resolve(); };
+          c.onerror = () => reject(c.error);
+        });
+        const indexes = [...store.indexNames].map(n => {
+          const i = store.index(n);
+          return { name: n, keyPath: i.keyPath, unique: i.unique, multiEntry: i.multiEntry };
+        });
+        raw.push({ name: storeName, keyPath: store.keyPath, autoIncrement: store.autoIncrement, indexes, records });
+      }
+      const stores = [];
+      for (const s of raw) {
+        const records = [];
+        for (const [key, value] of s.records) records.push([await enc(key), await enc(value)]);
+        stores.push({ name: s.name, keyPath: s.keyPath, autoIncrement: s.autoIncrement, indexes: s.indexes, records });
+      }
+      return { name, version: db.version, stores };
+    } finally { db.close(); }
+  }
+
+  async function importDb(entry) {
+    const open = version => new Promise((resolve, reject) => {
+      const r = version ? indexedDB.open(entry.name, version) : indexedDB.open(entry.name);
+      r.onupgradeneeded = () => {
+        if (!version) return;
+        const db = r.result, tx = r.transaction;
+        for (const s of entry.stores) {
+          const store = db.objectStoreNames.contains(s.name) ? tx.objectStore(s.name)
+            : db.createObjectStore(s.name, { keyPath: s.keyPath, autoIncrement: s.autoIncrement });
+          for (const ix of s.indexes || []) {
+            if (!store.indexNames.contains(ix.name)) store.createIndex(ix.name, ix.keyPath, { unique: ix.unique, multiEntry: ix.multiEntry });
+          }
+        }
+      };
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+      r.onblocked = () => say('Close any other open NETZAR tabs so the import can finish.', true);
+    });
+    let db;
+    try { db = await open(entry.version); }
+    catch (error) {
+      // The browser already holds a newer version of this database: keep it and write into the stores it has.
+      if (error && error.name === 'VersionError') db = await open(0); else throw error;
+    }
+    try {
+      const stores = entry.stores
+        .filter(s => db.objectStoreNames.contains(s.name))
+        .map(s => ({ name: s.name, records: s.records.map(([k, v]) => [dec(k), dec(v)]) }));
+      if (!stores.length) return 0;
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(stores.map(s => s.name), 'readwrite');
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error || new Error('The import was cancelled by the browser.'));
+        try {
+          for (const s of stores) {
+            const store = tx.objectStore(s.name);
+            for (const [key, value] of s.records) { if (store.keyPath === null) store.put(value, key); else store.put(value); }
+          }
+        } catch (error) { tx.abort(); reject(error); }
+      });
+      return stores.reduce((n, s) => n + s.records.length, 0);
+    } finally { db.close(); }
+  }
+
+  // ---------- EXPORT ----------
+  async function doExport() {
+    busy(true);
+    say('Collecting everything…');
+    try {
+      const local = {};
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); local[k] = localStorage.getItem(k); }
+
+      let names = [];
+      if (indexedDB.databases) { try { names = (await indexedDB.databases()).map(d => d.name); } catch (_) {} }
+      names = [...new Set([...names, ...KNOWN_DBS])].filter(n => n && !SKIP_DB.test(n));
+      const databases = [];
+      for (const name of names) {
+        try { databases.push(await exportDb(name)); }
+        catch (error) { if (!error || !error.missing) console.warn('NETZAR export skipped', name, error); }
+      }
+
+      const payload = { app: 'NETZAR', format: FORMAT, exportedAt: new Date().toISOString(), localStorage: local, indexedDB: databases };
+      const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'netzar-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      const items = databases.reduce((n, d) => n + d.stores.reduce((m, s) => m + s.records.length, 0), 0) + Object.keys(local).length;
+      say('Exported ' + items + ' saved items.');
+    } catch (error) {
+      console.error(error);
+      say('Export failed: ' + (error && error.message ? error.message : error), true);
+    } finally { busy(false); }
+  }
+
+  // ---------- IMPORT ----------
+  async function doImport(file) {
+    busy(true);
+    say('Reading file…');
+    try {
+      let data;
+      try { data = JSON.parse(await file.text()); } catch (_) { throw new Error('That file is not a NETZAR backup.'); }
+      if (!data || data.app !== 'NETZAR' || !data.localStorage || !Array.isArray(data.indexedDB)) throw new Error('That file is not a NETZAR backup.');
+      if (data.format !== FORMAT) throw new Error('This backup was made by a newer version of NETZAR and cannot be read here.');
+      if (!confirm('Import this backup? Saved items with the same name or ID will be replaced by the ones in the file. Everything else stays.')) { say(''); return; }
+
+      say('Importing…');
+      let items = 0;
+      for (const [k, v] of Object.entries(data.localStorage)) { localStorage.setItem(k, String(v)); items++; }
+      for (const entry of data.indexedDB) {
+        if (!entry || !entry.name || SKIP_DB.test(entry.name) || !Array.isArray(entry.stores)) continue;
+        items += await importDb(entry);
+      }
+      try { localStorage.setItem('netzarProfileUpdatedAt', String(Date.now())); } catch (_) {}
+      try { if ('BroadcastChannel' in window) { const c = new BroadcastChannel('netzar-profile-updates'); c.postMessage({ type: 'profile-updated' }); c.close(); } } catch (_) {}
+      say('Imported ' + items + ' saved items. Reloading…');
+      setTimeout(() => location.reload(), 1200);
+    } catch (error) {
+      console.error(error);
+      say('Import failed: ' + (error && error.message ? error.message : error), true);
+    } finally { busy(false); }
+  }
+
+  exportBtn.addEventListener('click', doExport);
+  importBtn.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files[0];
+    fileInput.value = '';
+    if (file) doImport(file);
+  });
 })();
 </script>
 
