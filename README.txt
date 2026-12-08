@@ -1,17 +1,26 @@
-NETZAR - updated yellow.html
+NETZAR persistent player with SoundPrint
 
-1. In VS Code, open your NETZAR folder.
-2. Back up the old file: rename yellow.html to yellow-backup.html.
-3. Copy the new yellow.html into the same folder. Blue and Green stay as they are.
-4. Open it the same way you open Blue and Green (same browser, same address and port,
-   for example Live Server). Saved items are only visible from the same address.
-5. If the old page still appears, press Ctrl+Shift+R.
+INSTALL (VS Code)
+1. Back up your NETZAR folder.
+2. Copy these into it, next to netzar_homepage.html, replacing same names:
+     netzar_player.html, netzar_player.js, main.js, sw.js
+     the whole "soundprint" folder
+3. Copy your icon-512.png into the "soundprint" folder (it was not sent to me).
+   Without it SoundPrint cannot be installed for offline use in a browser.
+Keep NETZAR's own index.html and style.css where they are.
 
-Do not clear the browser's site data: your saved items live there.
-QR codes need an internet connection (the same QR library Green and Blue use).
+RUN AS DESKTOP APP
+Terminal > New Terminal, then:  npm start
 
-Saving an In-Between: open items, arrange the windows, press SAVE in the top bar and name it.
-It appears under "Saved In-Betweens". It remembers which items and where; contents come
-from your libraries, so a deleted item will not reopen.
+RUN IN A BROWSER
+Install the "Live Server" extension, right-click netzar_player.html >
+Open with Live Server. The browser and desktop app keep separate saved data,
+so SoundPrint library images saved in one do not appear in the other.
 
-Images: press + STICKER, then choose or paste a picture.
+IF A BROWSER SHOWS THE WRONG PAGE OR STYLE
+An earlier SoundPrint may still be cached at the same address. In the browser
+press F12 > Application > Storage > Clear site data, only if you have nothing
+saved there that you need (it also erases libraries and your profile).
+Safer: F12 > Application > Service workers > Unregister, then reload.
+
+Reloading netzar_player.html stops the music and clears the track.

@@ -18,7 +18,7 @@ function createWindow() {
     }
   });
 
-  mainWindow.loadFile(path.join(__dirname, "front(3).html"));
+  mainWindow.loadFile(path.join(__dirname, "netzar_player.html"));
 }
 
 app.whenReady().then(() => {

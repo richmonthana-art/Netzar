@@ -5,7 +5,7 @@
 'use strict';
 
 const CACHE_PREFIX = 'netzar-';
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3';
 const APP_CACHE = `${CACHE_PREFIX}app-${CACHE_VERSION}`;
 const PAGE_CACHE = `${CACHE_PREFIX}pages-${CACHE_VERSION}`;
 const ASSET_CACHE = `${CACHE_PREFIX}assets-${CACHE_VERSION}`;
@@ -14,8 +14,13 @@ const IMAGE_CACHE = `${CACHE_PREFIX}images-${CACHE_VERSION}`;
 // These files are present in the supplied NETZAR project ZIP.
 const CORE_FILES = [
   './',
+  './front(3).html',
   './front (3).html',
   './front.html',
+  './netzar_player.html',
+  './netzar_player.js',
+  './yellow.html',
+  './red.html',
   './netzar_homepage.html',
   './netzar_page_two.html',
   './blue.html',
@@ -78,7 +83,7 @@ async function staleWhileRevalidate(request, cacheName) {
     }
     return response;
   }).catch(() => null);
-  return cached || await update || Response.error();
+  return cached || await update || await caches.match(request) || Response.error();
 }
 
 async function offlineDocument(request) {

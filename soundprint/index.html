@@ -1,0 +1,140 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SoundPrint</title>
+  <meta name="theme-color" content="#1565c0">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <div class="wave" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i>
+      </div>
+      <h1>SOUNDPRINT</h1>
+      <p>Turn sound into something you can see.</p>
+    </header>
+
+    <nav class="soundprint-nav">
+      <button type="button" id="tabScan" class="scan-button"
+        aria-pressed="false">SCAN</button>
+
+      <div class="soundprint-bottom-tabs">
+        <button type="button" id="tabEncode" class="active"
+          aria-pressed="true">ENCODE SOUND</button>
+        <button type="button" id="tabDecode"
+          aria-pressed="false">DECODE SOUND</button>
+      </div>
+    </nav>
+
+    <section id="encodeView" class="view">
+      <label class="drop">Upload audio (MP3, WAV or OGG)
+        <input type="file" id="audioInput"
+          accept=".mp3,.wav,.ogg,.oga,audio/mpeg,audio/wav,audio/ogg">
+      </label>
+
+      <p id="audioInfo" class="info"></p>
+
+      <button type="button" id="generate" class="primary" disabled>
+        GENERATE SOUNDPRINT
+      </button>
+
+      <p id="encodeStatus" class="status" role="status"></p>
+      <div id="results"></div>
+    </section>
+
+    <section id="decodeView" class="view" hidden>
+      <label class="drop">Upload SoundPrint image(s)
+        <input type="file" id="imageInput"
+          accept="image/png,.png" multiple>
+      </label>
+
+      <p id="decodeStatus" class="status" role="status"></p>
+
+      <section class="library-section" aria-labelledby="incomingTitle">
+        <h2 id="incomingTitle">IMPORTED IMAGES</h2>
+        <p class="section-note">
+          Save imported SoundPrint PNG files to your library.
+        </p>
+        <div id="incoming" class="image-list"></div>
+      </section>
+
+      <section class="library-section" aria-labelledby="libraryTitle">
+        <div class="section-heading">
+          <h2 id="libraryTitle">MY SOUNDPRINT LIBRARY</h2>
+          <button type="button" id="refreshLibrary"
+            class="small-button">REFRESH</button>
+        </div>
+        <p class="section-note">
+          Saved PNG files stay on this device in this browser.
+        </p>
+        <div id="library" class="image-list"></div>
+      </section>
+
+      <ul id="problems"></ul>
+      <div id="recovered"></div>
+      <button type="button" id="reset" hidden>CLEAR</button>
+    </section>
+
+    <section id="scanView" class="view" hidden>
+      <section class="scanner-panel">
+        <h2>CAMERA SCANNER</h2>
+        <p class="section-note">
+          Point your camera at a SoundPrint image and capture it.
+        </p>
+
+        <div class="camera-frame">
+          <video id="cameraVideo" autoplay muted playsinline></video>
+          <div class="camera-guide" aria-hidden="true"></div>
+        </div>
+
+        <p id="cameraStatus" class="status" role="status">
+          Start the camera to begin scanning.
+        </p>
+
+        <div class="camera-actions">
+          <button type="button" id="startCamera" class="primary">
+            START CAMERA
+          </button>
+          <button type="button" id="captureCamera" disabled>
+            CAPTURE & SCAN
+          </button>
+          <button type="button" id="stopCamera" class="small-button" disabled>
+            STOP CAMERA
+          </button>
+        </div>
+
+        <canvas id="cameraCanvas" hidden></canvas>
+      </section>
+
+      <section class="library-section">
+        <h2>SCANNING INFORMATION</h2>
+        <p class="section-note">
+          Camera scanning is experimental. The current SoundPrint format
+          needs the original PNG's exact pixel values. Camera processing,
+          lighting and perspective can change those values. For reliable
+          decoding, use the original PNG file through DECODE SOUND.
+        </p>
+      </section>
+
+      <div id="cameraProblems"></div>
+    </section>
+
+    <footer>
+      Your audio stays on this device.
+      Share SoundPrint images as <strong>files</strong>, not as photos.
+    </footer>
+  </main>
+
+  <script src="format.js"></script>
+  <script src="encoder.js"></script>
+  <script src="decoder.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
