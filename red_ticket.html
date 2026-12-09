@@ -6,6 +6,7 @@
 <title>NETZAR RED — Import Ticket</title>
 <link rel="icon" type="image/png" href="icons/netzar-icon.png">
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script><script src="netzar-location-config.js"></script>
 <style>
 :root{--ink:#10172d;--paper:#f5f2e9;--yellow:#ffd43b;--green:#16834a;--blue:#2478df;--red:#e53935;--purple:#7650c8;--muted:#687087}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Arial,Helvetica,sans-serif;font-weight:700}
@@ -15,6 +16,26 @@ h1{font-size:clamp(25px,5vw,38px);margin:0 0 16px}.btn{display:inline-flex;align
 .qr-zoom{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(8,14,30,.92)}.qr-zoom.open{display:flex}.qr-zoom-card{position:relative;width:min( min(88vw,680px), calc(100vw - 32px));max-height:calc(100vh - 36px);overflow:auto;background:#fff;border:4px solid var(--ink);box-shadow:0 12px 50px rgba(0,0,0,.45);padding:clamp(16px,3vw,28px);text-align:center}.qr-zoom-close{position:absolute;right:10px;top:10px;width:42px;height:42px;border:2px solid var(--ink);background:var(--yellow);font-size:25px;font-weight:1000;cursor:pointer;line-height:1}.qr-zoom-title{font-size:clamp(15px,2.5vw,20px);margin:4px 48px 16px 0}.qr-zoom-image{display:block;width:min(100%,560px);height:auto;max-height:calc(100vh - 150px);object-fit:contain;margin:0 auto;image-rendering:pixelated}.qr-zoom-hint{font-size:12px;color:var(--muted);margin:14px 0 0}.details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}.detail{background:#f5f6fa;border:1px solid #d8dbe4;padding:11px;min-width:0}.detail .key{display:block;font-size:10px;color:var(--muted);letter-spacing:.06em;margin-bottom:5px}.detail .value{display:block;font-size:14px;overflow-wrap:anywhere}.detail.wide{grid-column:1/-1}.entry-code{font:900 21px monospace;color:var(--red);letter-spacing:.08em}.map-row{margin-top:14px}.map-link{display:inline-flex;padding:11px 15px;background:var(--green);color:white;text-decoration:none;border:2px solid var(--ink);font-size:12px;font-weight:1000}.save-row{display:flex;justify-content:center;margin-top:18px}.library-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.library-head h2{font-size:17px;margin:0}.count{font-size:11px;color:var(--muted)}.library-list{display:grid;gap:9px;margin-top:14px}.lib-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:2px solid var(--ink);flex-wrap:wrap}.lib-name{flex:1;min-width:140px;font-size:14px}.lib-actions{display:flex;gap:7px;flex-wrap:wrap}.lib-actions .btn{font-size:10px;padding:8px 10px}.empty{padding:15px;border:1px dashed #aab0bf;color:var(--muted);font-size:13px}
 @media(max-width:650px){.ticket-preview{grid-template-columns:1fr}.qr-panel{grid-row:1}.qr-panel img{max-width:200px}.details{grid-template-columns:1fr 1fr}}
 @media(max-width:390px){.details{grid-template-columns:1fr}}
+
+.gate{margin-top:22px;border:3px solid var(--ink);padding:16px;background:#f7faff;box-shadow:4px 4px 0 var(--ink)}
+.gate-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.gate-kicker{font-size:10px;letter-spacing:.14em;color:var(--blue);font-weight:1000}
+.gate h2{margin:4px 0 0;font-size:clamp(16px,3.6vw,21px)}
+.gate-badge{flex:0 0 auto;display:grid;place-items:center;min-width:54px;height:54px;padding:0 10px;border:3px solid var(--ink);background:var(--yellow);font-size:26px;font-weight:1000;box-shadow:3px 3px 0 var(--ink)}
+.gate-note{font-size:12px;line-height:1.5;color:var(--muted);margin:12px 0}
+.gate-note.warn{color:#a20d25}
+.gate-field{display:grid;gap:6px;margin:0 0 12px}.gate-field label{font-size:11px;letter-spacing:.06em;color:#344057}
+.gate-field select{width:100%;border:2px solid var(--ink);padding:11px;font:inherit;font-weight:800;background:#fff}
+.gate-actions{display:flex;gap:9px;flex-wrap:wrap}
+.gate-cam{margin-top:14px;border:3px solid var(--ink);background:#000;position:relative;max-width:420px}
+.gate-cam[hidden]{display:none}
+.gate-cam video{display:block;width:100%;max-height:340px;object-fit:cover}
+.gate-cam:after{content:"";position:absolute;inset:18%;border:3px dashed #ffd43b;pointer-events:none}
+.gate-result{margin-top:14px;padding:16px;border:3px solid var(--ink);background:#eef0f5;text-align:center;font-size:15px;line-height:1.45;font-weight:1000}
+.gate-result.good{background:#e5f8ed;color:#12613f}.gate-result.bad{background:#fff0f1;color:#a20d25}
+.gate-result.busy{background:#fff8d6}
+.qr-tap{display:block;margin-top:7px;font-size:11px;color:var(--blue);font-weight:900}
+@media(max-width:650px){.qr-panel{padding:16px}.qr-panel img{max-width:min(78vw,300px)}.qr-zoom{padding:8px}.qr-zoom-card{padding:14px;width:100%}.qr-zoom-image{width:100%;max-height:none}}
 </style>
 </head>
 <body>
@@ -29,11 +50,19 @@ h1{font-size:clamp(25px,5vw,38px);margin:0 0 16px}.btn{display:inline-flex;align
   <section class="panel preview" id="preview">
     <div class="ticket-preview">
       <img id="ticketImage" class="ticket-image" alt="Imported NETZAR ticket">
-      <div class="qr-panel"><img id="qrImage" alt="Decoded ticket QR code"><strong>VERIFIED QR DATA READ FROM TICKET</strong></div>
+      <div class="qr-panel"><img id="qrImage" alt="Decoded ticket QR code"><strong>VERIFIED QR DATA READ FROM TICKET</strong><span class="qr-tap">TAP TO ENLARGE · THEN SCAN</span></div>
     </div>
     <div class="details" id="ticketDetails"></div>
     <div class="map-row" id="mapRow" hidden><a class="map-link" id="mapLink" href="#" target="_blank" rel="noopener">VIEW EVENT LOCATION ↗</a></div>
     <div class="save-row"><button class="btn purple" id="saveBtn" type="button">SAVE TICKET TO LIBRARY</button></div>
+    <div class="gate" id="gate">
+      <div class="gate-head"><div><span class="gate-kicker">ENTRANCE CHECK</span><h2 id="gateTitle">SCANNER · GROUP A</h2></div><span class="gate-badge" id="gateBadge">A</span></div>
+      <p class="gate-note" id="gateNote">The scanner is set to this ticket's group.</p>
+      <div class="gate-field"><label for="gateGroup">SCANNER GROUP</label><select id="gateGroup"><option value="A">A · GROUP A SCANNER</option><option value="B">B · GROUP B SCANNER</option><option value="C">C · GROUP C SCANNER</option><option value="ABC">ABC · ALL GROUPS</option></select></div>
+      <div class="gate-actions"><button class="btn green" id="gateVerifyBtn" type="button">VERIFY THIS TICKET</button><button class="btn blue" id="gateStart" type="button">OPEN CAMERA &amp; SCAN</button><button class="btn" id="gateStop" type="button" disabled>STOP CAMERA</button></div>
+      <div class="gate-cam" id="gateCamWrap" hidden><video id="gateVideo" playsinline muted></video></div>
+      <div class="gate-result" id="gateResult" role="status" aria-live="polite">Waiting for a scan.</div>
+    </div>
   </section>
 
   <section class="panel">
@@ -62,35 +91,39 @@ h1{font-size:clamp(25px,5vw,38px);margin:0 0 16px}.btn{display:inline-flex;align
  function fileData(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(file)})}
  function loadImage(src){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=src})}
  function decodePixels(canvas){const ctx=canvas.getContext('2d',{willReadFrequently:true});try{const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);return window.jsQR?.(pixels.data,pixels.width,pixels.height,{inversionAttempts:'attemptBoth'})||null}catch(e){return null}}
+ function renderCleanQR(src,found){
+   // Re-draw the decoded QR on a clean white square with a proper quiet zone, enlarged with hard pixel edges, so another scanner reads it reliably.
+   const l=found.location,pts=[l.topLeftCorner,l.topRightCorner,l.bottomLeftCorner,l.bottomRightCorner];
+   const minX=Math.min(...pts.map(q=>q.x)),maxX=Math.max(...pts.map(q=>q.x)),minY=Math.min(...pts.map(q=>q.y)),maxY=Math.max(...pts.map(q=>q.y));
+   const dim=found.version?found.version*4+17:41,m=Math.max(1,(maxX-minX)/dim),grab=Math.ceil(m*2),quiet=Math.ceil(m*4);
+   const sx=Math.max(0,Math.floor(minX-grab)),sy=Math.max(0,Math.floor(minY-grab));
+   const sw=Math.min(src.width,Math.ceil(maxX+grab))-sx,sh=Math.min(src.height,Math.ceil(maxY+grab))-sy;
+   const side=Math.max(sw,sh),total=side+quiet*2,k=Math.max(1,Math.round(640/total));
+   const out=document.createElement('canvas');out.width=out.height=total*k;
+   const x=out.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,out.width,out.height);x.imageSmoothingEnabled=false;
+   x.drawImage(src,sx,sy,sw,sh,quiet*k,quiet*k,sw*k,sh*k);
+   return out.toDataURL('image/png');
+ }
  async function decodeTicketQR(img){
    if(!window.jsQR)throw new Error('The internal QR reader did not load. Refresh the page and try again.');
    const work=$('workCanvas'),ctx=work.getContext('2d',{willReadFrequently:true});
    const w=img.naturalWidth,h=img.naturalHeight;
    // First read the complete imported image at its original resolution.
    work.width=w;work.height=h;ctx.drawImage(img,0,0,w,h);
-   let found=decodePixels(work);
+   let found=decodePixels(work),src=work;
    // RED ticket images place their QR in the right-hand panel. If a full-image
    // pass misses it (for example after messaging-app compression), scan that
    // known QR panel separately at a larger working resolution.
    if(!found){
-     const sx=Math.round(w*.66),sy=Math.round(h*.14),sw=Math.round(w*.31),sh=Math.round(h*.66);
+     const sx=Math.round(w*.57),sy=Math.round(h*.05),sw=Math.round(w*.42),sh=Math.round(h*.88);
      const crop=document.createElement('canvas');crop.width=Math.max(1,sw*2);crop.height=Math.max(1,sh*2);
      crop.getContext('2d').drawImage(img,sx,sy,sw,sh,0,0,crop.width,crop.height);
-     found=decodePixels(crop);
-     if(found){const qrCanvas=document.createElement('canvas');qrCanvas.width=crop.width;qrCanvas.height=crop.height;qrCanvas.getContext('2d').drawImage(crop,0,0);return {text:found.data,qrImage:qrCanvas.toDataURL('image/png')}}
+     found=decodePixels(crop);if(found)src=crop;
    }
    // Last attempt: enlarge the whole ticket for small or compressed QR modules.
-   if(!found){work.width=Math.round(w*1.5);work.height=Math.round(h*1.5);ctx.drawImage(img,0,0,work.width,work.height);found=decodePixels(work)}
+   if(!found){work.width=Math.round(w*1.5);work.height=Math.round(h*1.5);ctx.drawImage(img,0,0,work.width,work.height);found=decodePixels(work);src=work}
    if(!found)return null;
-   const p=found.location,points=[p.topLeftCorner,p.topRightCorner,p.bottomLeftCorner,p.bottomRightCorner];
-   const pad=Math.max(12,Math.round(Math.min(w,h)*.012));
-   const left=Math.max(0,Math.floor(Math.min(...points.map(q=>q.x))-pad));
-   const top=Math.max(0,Math.floor(Math.min(...points.map(q=>q.y))-pad));
-   const right=Math.min(work.width,Math.ceil(Math.max(...points.map(q=>q.x))+pad));
-   const bottom=Math.min(work.height,Math.ceil(Math.max(...points.map(q=>q.y))+pad));
-   const qr=document.createElement('canvas');qr.width=right-left;qr.height=bottom-top;
-   qr.getContext('2d').drawImage(work,left,top,qr.width,qr.height,0,0,qr.width,qr.height);
-   return {text:found.data,qrImage:qr.toDataURL('image/png')};
+   return {text:found.data,qrImage:renderCleanQR(src,found)};
  }
  function parsePayload(raw){try{const value=JSON.parse(raw);if(value&&typeof value==='object'&&value.type==='NETZAR_EVENT_TICKET'&&value.eventId&&value.ticketId&&value.entryCode)return value;return value&&typeof value==='object'?value:null}catch(e){return null}}
  function mapsTarget(p){const direct=[p?.mapsUrl,p?.locationUrl,p?.locationURL].find(v=>/^https?:\/\//i.test(String(v||'')));if(direct)return String(direct);const venue=text(p?.location||p?.venue,'');return venue?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(venue):''}
@@ -106,11 +139,12 @@ h1{font-size:clamp(25px,5vw,38px);margin:0 0 16px}.btn{display:inline-flex;align
    addDetail('ENTRY CODE',text(p.entryCode),'', 'entry-code');
    addDetail('GROUP',text(p.group));
    addDetail('EVENT REFERENCE',text(p.eventRef||p.eventId),true);
+   addDetail('ENTRY STATUS','NOT CHECKED YET',true);entryEl=$('ticketDetails').lastElementChild.querySelector('.value');
    const target=mapsTarget(p);
    $('mapRow').hidden=!target;
    if(target)$('mapLink').href=target;
    $('saveBtn').disabled=false;
-   $('status').textContent='Ticket QR successfully read. The details above came from the QR payload embedded in the RED ticket image.';
+   $('status').textContent='Ticket QR successfully read. Use the entrance scanner below (set to this ticket\'s group) to verify it.';gateSync(item);
  }
  const qrPanel=document.querySelector('.qr-panel');
  function openQRZoom(){if(!current?.qrImage)return;$('qrZoomImage').src=current.qrImage;$('qrZoom').classList.add('open');$('qrZoomClose').focus();}
@@ -138,6 +172,106 @@ h1{font-size:clamp(25px,5vw,38px);margin:0 0 16px}.btn{display:inline-flex;align
  $('saveBtn').addEventListener('click',async()=>{if(!current)return;try{current.savedAt=Date.now();await store('readwrite',s=>s.put(current));$('status').textContent='Ticket saved to your library.';$('saveBtn').disabled=true;await renderLibrary()}catch(error){$('status').textContent='Could not save this ticket. Browser storage may be full.'}});
  function locationURL(item){return mapsTarget(item.payload||{})}
  async function renderLibrary(){const items=await store('readonly',s=>s.getAll());items.sort((a,b)=>(b.savedAt||0)-(a.savedAt||0));$('count').textContent=items.length+' SAVED';const list=$('libraryList');list.replaceChildren();if(!items.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='Imported tickets you save will appear here.';list.append(empty);return}for(const item of items){const row=document.createElement('div');row.className='lib-item';const name=document.createElement('div');name.className='lib-name';name.textContent=item.payload?.eventName||item.eventName||'NETZAR ticket';const actions=document.createElement('div');actions.className='lib-actions';const view=document.createElement('button');view.className='btn blue';view.textContent='VIEW';view.addEventListener('click',()=>{showTicket(item);$('importPanel').scrollIntoView({behavior:'smooth',block:'start'})});const map=document.createElement('button');map.className='btn green';map.textContent='LOCATION';map.disabled=!locationURL(item);map.addEventListener('click',()=>{const url=locationURL(item);if(url)window.open(url,'_blank','noopener,noreferrer')});const remove=document.createElement('button');remove.className='btn';remove.textContent='REMOVE';remove.addEventListener('click',async()=>{if(!confirm('Remove this ticket from your library?'))return;await store('readwrite',s=>s.delete(item.id));if(current?.id===item.id){current=null;$('preview').classList.remove('show')};await renderLibrary()});actions.append(view,map,remove);row.append(name,actions);list.append(row)}}
+ let entryEl=null,fbReady=null,fbDb=null,fbUid='',camStream=null,camRaf=0,gateBusy=false;
+ const GROUPS=['A','B','C'];
+ function gateGroups(){const v=$('gateGroup').value;return v==='ABC'?GROUPS.slice():[v]}
+ function gateResult(ok,title,msg){const el=$('gateResult');el.className='gate-result'+(ok===true?' good':ok===false?' bad':ok==='busy'?' busy':'');el.textContent=title+(msg?' — '+msg:'')}
+ function setEntry(state){if(!entryEl)return;entryEl.textContent=state==='APPROVED'?'APPROVED · FIRST SCAN RECORDED':state==='USED'?'USED · ALREADY SCANNED':'NOT CHECKED YET'}
+ function gateLabel(){
+   const v=$('gateGroup').value,tg=String(current?.payload?.group||'').toUpperCase();
+   $('gateTitle').textContent=v==='ABC'?'SCANNER · ALL GROUPS (ABC)':'SCANNER · GROUP '+v;$('gateBadge').textContent=v;
+   const ok=v==='ABC'||v===tg,note=$('gateNote');note.classList.toggle('warn',!ok);
+   note.textContent=ok?(v==='ABC'?'This scanner accepts tickets from groups A, B and C.':`This scanner accepts only Group ${v} tickets. This ticket is Group ${tg||'?'} — it matches.`):`This scanner accepts only Group ${v}, but this ticket is Group ${tg||'?'}. It will be denied (WRONG GROUP).`;
+ }
+ function gateSync(item){
+   stopCam();const g=String(item.payload?.group||'').toUpperCase();
+   $('gateGroup').value=GROUPS.includes(g)?g:'ABC';gateLabel();setEntry(item.entryStatus);
+   gateResult(null,'WAITING','Press VERIFY THIS TICKET, or open the camera and scan the QR code.');
+ }
+ $('gateGroup').addEventListener('change',gateLabel);
+ function gateConnect(){
+   if(fbReady)return fbReady;
+   fbReady=(async()=>{
+     const cfg=window.NETZAR_LOCATION_CONFIG?.firebaseConfig;
+     if(!window.firebase||!cfg||!cfg.apiKey||String(cfg.apiKey).includes('PASTE_')||!cfg.databaseURL||String(cfg.databaseURL).includes('YOUR_PROJECT_ID'))return false;
+     try{if(!firebase.apps.length)firebase.initializeApp(cfg);const cred=await firebase.auth().signInAnonymously();fbUid=cred.user.uid;fbDb=firebase.database();return true}catch(e){console.error('NETZAR scanner connect:',e);return false}
+   })();
+   return fbReady;
+ }
+ async function remoteCheck(p){
+   const ref=fbDb.ref(`netzarEvents/${p.eventId}/tickets/${p.ticketId}`);
+   await ref.once('value'); // prime the local cache so the transaction sees the real ticket
+   const r=await ref.transaction(t=>{if(!t||t.entryCode!==p.entryCode||t.status!=='UNUSED'||(p.group&&t.group&&t.group!==p.group))return;return {...t,status:'USED',deliveryStatus:t.deliveryStatus||'SENT',group:t.group||p.group,usedAt:Date.now(),usedBy:fbUid}});
+   if(r.committed)return 'OK';
+   const t=(await ref.once('value')).val();
+   if(t&&t.entryCode===p.entryCode){if(t.group&&p.group&&t.group!==p.group)return 'GROUP_MISMATCH';if(t.status==='USED')return 'USED'}
+   return 'INVALID';
+ }
+ function localCheck(p){
+   return new Promise((resolve,reject)=>{
+     const req=indexedDB.open('netzar_red_ticket_store',1);
+     req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('events'))req.result.createObjectStore('events',{keyPath:'id'})};
+     req.onerror=()=>reject(req.error);
+     req.onsuccess=()=>{
+       const d=req.result,tx=d.transaction('events','readwrite'),st=tx.objectStore('events');let out='NOEVENT';
+       const q=st.get(p.eventId);
+       q.onsuccess=()=>{const ev=q.result;if(!ev)return;const t=(ev.tickets||[]).find(x=>x.ticketId===p.ticketId);
+         if(!t||t.entryCode!==p.entryCode){out='INVALID';return}
+         if(t.group&&p.group&&t.group!==p.group){out='GROUP_MISMATCH';return}
+         if(t.status==='USED'){out='USED';return}
+         t.status='USED';t.deliveryStatus=t.deliveryStatus||'SENT';t.usedAt=Date.now();st.put(ev);out='OK'};
+       tx.oncomplete=()=>{d.close();resolve(out)};
+       tx.onerror=tx.onabort=()=>{d.close();reject(tx.error)};
+     };
+   });
+ }
+ async function markEntry(state){if(!current)return;current.entryStatus=state;setEntry(state);if(current.savedAt){try{await store('readwrite',s=>s.put(current))}catch(e){console.warn(e)}}}
+ async function gateVerify(raw){
+   const p=parsePayload(raw);
+   if(!p||p.type!=='NETZAR_EVENT_TICKET'||!p.eventId||!p.ticketId||!p.entryCode||!p.group){gateResult(false,'INVALID TICKET','Scan a complete NETZAR QR ticket.');return}
+   const allowed=gateGroups();
+   if(!allowed.includes(p.group)){gateResult(false,'WRONG GROUP',`This scanner is assigned to ${allowed.join(', ')}. Ticket belongs to group ${p.group||'UNASSIGNED'}. ENTRY DENIED.`);return}
+   gateResult('busy','CHECKING','Looking up the ticket record…');
+   $('gateVerifyBtn').disabled=$('gateStart').disabled=true;
+   try{
+     const online=await gateConnect(),state=online?await remoteCheck(p):await localCheck(p);
+     if(state==='OK'){gateResult(true,'ENTRY APPROVED',`Group ${p.group} ticket accepted. First scan recorded${online?'':' in this browser'}.`);await markEntry('APPROVED')}
+     else if(state==='USED'){gateResult(false,'ALREADY USED','This ticket has already been scanned. ENTRY DENIED.');if(current&&current.entryStatus!=='APPROVED')await markEntry('USED')}
+     else if(state==='GROUP_MISMATCH')gateResult(false,'GROUP MISMATCH','The QR group label does not match the saved ticket. ENTRY DENIED.');
+     else if(state==='NOEVENT')gateResult(false,'EVENT NOT FOUND','This device has no record of this event. Verify on the device that created the event, or connect the shared database.');
+     else gateResult(false,'INVALID TICKET','Ticket or entry code not recognised. ENTRY DENIED.');
+   }catch(err){console.error(err);gateResult(false,'CHECK FAILED','Could not verify the ticket. Check the connection and try again.')}
+   finally{$('gateVerifyBtn').disabled=false;if(!camStream)$('gateStart').disabled=false}
+ }
+ function stopCam(){
+   cancelAnimationFrame(camRaf);camRaf=0;
+   if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}
+   const v=$('gateVideo');v.srcObject=null;$('gateCamWrap').hidden=true;$('gateStart').disabled=false;$('gateStop').disabled=true;
+ }
+ const camCanvas=document.createElement('canvas'),camCtx=camCanvas.getContext('2d',{willReadFrequently:true});
+ function camLoop(){
+   if(!camStream)return;const v=$('gateVideo');
+   if(v.readyState>=2&&v.videoWidth){
+     const sc=Math.min(1,720/v.videoWidth),w=Math.round(v.videoWidth*sc),h=Math.round(v.videoHeight*sc);
+     camCanvas.width=w;camCanvas.height=h;camCtx.drawImage(v,0,0,w,h);
+     const f=window.jsQR?.(camCtx.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'attemptBoth'});
+     if(f&&f.data&&!gateBusy){gateBusy=true;stopCam();gateVerify(f.data).finally(()=>{gateBusy=false});return}
+   }
+   camRaf=requestAnimationFrame(camLoop);
+ }
+ $('gateStart').addEventListener('click',async()=>{
+   if(!navigator.mediaDevices?.getUserMedia){gateResult(false,'CAMERA ERROR','This browser cannot open the camera. Open the page over HTTPS.');return}
+   if(!window.jsQR){gateResult(false,'SCANNER UNAVAILABLE','The QR reader did not load. Refresh the page.');return}
+   stopCam();
+   try{
+     camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+     const v=$('gateVideo');v.srcObject=camStream;await v.play();
+     $('gateCamWrap').hidden=false;$('gateStart').disabled=true;$('gateStop').disabled=false;
+     gateResult(null,'CAMERA READY','Point the camera at the NETZAR ticket QR code.');camLoop();
+   }catch(e){stopCam();gateResult(false,'CAMERA ERROR',(e.message||'Could not start the camera.')+' Allow camera access and open this page over HTTPS.')}
+ });
+ $('gateStop').addEventListener('click',()=>{stopCam();gateResult(null,'STOPPED','Camera closed.')});
+ $('gateVerifyBtn').addEventListener('click',()=>{if(!current?.qrText){gateResult(false,'NO TICKET','Import a ticket image first.');return}gateVerify(current.qrText)});
  openDB().then(renderLibrary).catch(error=>{$('libraryList').textContent='Ticket storage is unavailable in this browser.';console.error(error)});
 })();
 </script>

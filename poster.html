@@ -91,6 +91,13 @@ input:focus{border-color:var(--blue);outline:none}
 .dialog .actions button{flex:1}
 .pick{display:block;margin-top:12px;padding:13px;border:2px dashed #b9c6ff;border-radius:12px;background:#f7f8ff;font-weight:800;color:#263b9a;font-size:14px;cursor:pointer}
 .pick input{display:block;width:100%;margin-top:9px;font-weight:400;color:#25304a}
+
+/* Camera scanner */
+.cam-video{display:block;width:100%;max-height:52vh;min-height:220px;object-fit:cover;background:#101a2c;border:3px solid var(--blue);border-radius:16px}
+.cam-chips{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.cam-chips .chip{padding:8px 10px}
+.scan-tools{margin-top:0}
+.scan-tools button{max-width:230px}
 </style>
 </head>
 <body>
@@ -139,6 +146,11 @@ input:focus{border-color:var(--blue);outline:none}
       <button type="button" id="btnImport">IMPORT</button>
       <button type="button" id="btnScan" class="primary" disabled>SCAN</button>
     </div>
+    <div class="center-row scan-tools">
+      <button type="button" id="btnCamera" class="primary">&#9635; SCAN WITH CAMERA</button>
+      <button type="button" id="btnPhoto">&#128247; TAKE PICTURE</button>
+    </div>
+    <input id="photoInput" type="file" accept="image/*" capture="environment" hidden>
     <p class="status" id="scanStatus" role="status" aria-live="polite"></p>
 
     <div class="panel" id="resultPanel" hidden>
@@ -191,6 +203,21 @@ input:focus{border-color:var(--blue);outline:none}
     <button type="button" id="useCreated" class="primary" style="width:100%" disabled>USE POSTER FROM CREATE</button>
     <label class="pick">Choose a poster image<input id="scanInput" type="file" accept="image/*"></label>
     <p class="status" id="importNote" style="text-align:left"></p>
+  </div>
+</section>
+
+<!-- Live camera scan dialog -->
+<section class="modal" id="camModal" role="dialog" aria-modal="true" aria-labelledby="camTitle" hidden>
+  <div class="dialog">
+    <div class="dialog-head"><h2 id="camTitle">Scan a poster</h2><button type="button" class="x" id="camClose" aria-label="Close camera">×</button></div>
+    <p class="sub">Point the camera at the poster so both QR codes are in view. It reads them automatically.</p>
+    <video id="camVideo" class="cam-video" autoplay muted playsinline></video>
+    <div class="cam-chips">
+      <div class="chip" id="camChipProfile"><strong>Profile QR</strong><span>Looking…</span></div>
+      <div class="chip" id="camChipLink"><strong>Link QR</strong><span>Looking…</span></div>
+    </div>
+    <p class="status" id="camStatus" role="status" aria-live="polite"></p>
+    <div class="actions"><button type="button" id="camUse" class="primary" disabled>USE WHAT I HAVE</button><button type="button" id="camCancel" class="ghost">CLOSE</button></div>
   </div>
 </section>
 
@@ -376,6 +403,8 @@ async function decodeAll(img){
   if("BarcodeDetector" in window){try{const det=new BarcodeDetector({formats:["qr_code"]});(await det.detect(base)).forEach(r=>r.rawValue&&found.add(r.rawValue))}catch{}}
   if(complete())return[...found];
   if(typeof jsQR!=="function"){if(found.size)return[...found];throw new Error("The QR scanner library could not load. Check your internet connection and try again.")}
+  // A photo of a real poster is rarely aligned to the corners: first read every QR anywhere in the frame (hiding each one after it is read).
+  for(const mode of["normal","contrast"]){const fx=base.getContext("2d",{willReadFrequently:true}),d=fx.getImageData(0,0,W,H);if(mode==="contrast")contrast(d.data);jsqrMulti(d.data,W,H,"attemptBoth").forEach(v=>found.add(v));if(complete())return[...found]}
   // Poster layout puts the profile QR top-left and the link QR bottom-right; check those corners first, then the rest.
   const regions=[[0,0,.46,.46],[.54,.54,.46,.46],[.54,0,.46,.46],[0,.54,.46,.46],[0,0,1,1]];
   for(const [fx,fy,fw,fh] of regions){
@@ -414,6 +443,91 @@ $("btnScan").onclick=async()=>{
   }catch(err){say("scanStatus",err.message||"Could not scan this poster.",true)}
   finally{btn.disabled=false}
 };
+
+/* ---------- live camera + take picture ---------- */
+// Reads up to 3 QR codes from one frame: after each hit, that QR's area is painted white so the next one can be found.
+function jsqrMulti(data,w,h,inv){
+  const out=[];
+  for(let n=0;n<3;n++){
+    const r=jsQR(data,w,h,{inversionAttempts:inv});if(!r||!r.data)break;out.push(r.data);
+    const l=r.location,pts=[l.topLeftCorner,l.topRightCorner,l.bottomLeftCorner,l.bottomRightCorner],xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),pad=10;
+    const x0=Math.max(0,Math.floor(Math.min(...xs))-pad),x1=Math.min(w-1,Math.ceil(Math.max(...xs))+pad),y0=Math.max(0,Math.floor(Math.min(...ys))-pad),y1=Math.min(h-1,Math.ceil(Math.max(...ys))+pad);
+    for(let y=y0;y<=y1;y++){let i=(y*w+x0)*4;for(let x=x0;x<=x1;x++,i+=4){data[i]=data[i+1]=data[i+2]=255;data[i+3]=255}}
+  }
+  return out;
+}
+const camModal=$("camModal"),camVideo=$("camVideo"),cam={stream:null,active:false,raf:0,busy:false,last:0,tick:0,det:null,out:{link:"",profile:null},work:document.createElement("canvas")};
+function camUpdateUI(){
+  const p=cam.out.profile,l=cam.out.link;
+  setChip("camChipProfile",p?(p.username||"Profile found"):"Looking…",!!p);
+  setChip("camChipLink",l||"Looking…",!!l);
+  $("camUse").disabled=!(p||l);
+  say("camStatus",p&&l?"Both QR codes found!":p?"Profile QR found. Now show the link QR, or tap USE WHAT I HAVE.":l?"Link QR found. Now show the profile QR, or tap USE WHAT I HAVE.":"Hold the poster steady with both QR codes in view.");
+}
+function camAdd(raw){const c=classify(raw);let ch=false;if(c.link&&!cam.out.link){cam.out.link=c.link;ch=true}if(c.profile&&!cam.out.profile){cam.out.profile=c.profile;ch=true}return ch}
+async function camFrame(){
+  const v=camVideo,k=Math.min(1,1280/v.videoWidth),W=Math.round(v.videoWidth*k),H=Math.round(v.videoHeight*k),c=cam.work;
+  c.width=W;c.height=H;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(v,0,0,W,H);
+  const codes=[];
+  if(cam.det){try{(await cam.det.detect(c)).forEach(r=>r.rawValue&&codes.push(r.rawValue))}catch{}}
+  if(typeof jsQR==="function"){
+    codes.push(...jsqrMulti(x.getImageData(0,0,W,H).data,W,H,"dontInvert"));
+    // Every third frame also read the four quadrants, which helps with small or distant QR codes.
+    if(cam.tick++%3===0&&!(cam.out.link&&cam.out.profile)){
+      const sw=Math.round(W/2),sh=Math.round(H/2);
+      for(const [fx,fy] of[[0,0],[.5,0],[0,.5],[.5,.5]])codes.push(...jsqrMulti(x.getImageData(Math.round(fx*W),Math.round(fy*H),sw,sh).data,sw,sh,"dontInvert"));
+    }
+  }
+  let changed=false;for(const raw of codes)if(camAdd(raw))changed=true;
+  if(changed){camUpdateUI();if(cam.out.link&&cam.out.profile)await camFinish()}
+}
+function camLoop(){
+  if(!cam.active)return;
+  const now=performance.now();
+  if(camVideo.readyState>=2&&camVideo.videoWidth&&!cam.busy&&now-cam.last>130){cam.last=now;cam.busy=true;camFrame().catch(()=>{}).finally(()=>{cam.busy=false})}
+  cam.raf=requestAnimationFrame(camLoop);
+}
+function stopCamera(){
+  cam.active=false;cancelAnimationFrame(cam.raf);
+  if(cam.stream){cam.stream.getTracks().forEach(t=>t.stop());cam.stream=null}
+  camVideo.srcObject=null;camModal.hidden=true;document.body.style.overflow="";
+}
+async function startCamera(){
+  cam.out={link:"",profile:null};cam.tick=0;cam.busy=false;
+  camModal.hidden=false;document.body.style.overflow="hidden";camUpdateUI();say("camStatus","Requesting camera permission…");
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){say("camStatus","Camera access needs HTTPS or localhost and a supported browser. Use TAKE PICTURE instead.",true);return}
+  try{
+    cam.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}},audio:false});
+    camVideo.srcObject=cam.stream;await camVideo.play();
+    cam.det=("BarcodeDetector" in window)?new BarcodeDetector({formats:["qr_code"]}):null;
+    cam.active=true;camUpdateUI();camLoop();
+  }catch(err){
+    stopCamera();camModal.hidden=false;document.body.style.overflow="hidden";
+    say("camStatus",err&&err.name==="NotAllowedError"?"Camera permission was blocked. Allow camera access and try again, or use TAKE PICTURE.":((err&&err.message)||"Could not start the camera."),true);
+  }
+}
+async function camFinish(){
+  if(!cam.active)return;
+  const out={link:cam.out.link,profile:cam.out.profile};
+  const v=camVideo,s=document.createElement("canvas");s.width=v.videoWidth;s.height=v.videoHeight;s.getContext("2d").drawImage(v,0,0);
+  let blob=null;try{blob=await canvasBlob(s,"image/jpeg",.9)}catch{}
+  stopCamera();
+  if(blob){st.scanBlob=blob;showScanPreview(blob);$("btnScan").disabled=false}
+  st.result=out;showResult(out);
+  try{if(blob){await addToWall(out);say("scanStatus","Poster scanned with the camera and pinned to the wall.")}else say("scanStatus","Poster scanned with the camera.")}
+  catch{say("scanStatus","Poster scanned, but it could not be pinned to the wall in this browser.",true)}
+}
+$("btnCamera").onclick=startCamera;
+$("camClose").onclick=stopCamera;$("camCancel").onclick=stopCamera;
+$("camUse").onclick=camFinish;
+camModal.addEventListener("click",e=>{if(e.target===camModal)stopCamera()});
+// Take a new picture of a printed poster (opens the phone camera) and scan it straight away.
+$("btnPhoto").onclick=()=>$("photoInput").click();
+$("photoInput").addEventListener("change",e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
+  if(!/^image\//.test(f.type)){say("scanStatus","Please take or choose an image.",true);return}
+  loadScanBlob(f);$("btnScan").click();
+});
 
 /* ---------- copy ---------- */
 $("copyLink").onclick=async()=>{
@@ -467,7 +581,7 @@ async function refreshWall(){
   });
 }
 
-document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!linkModal.hidden)closeLinkModal();if(!importModal.hidden)closeImport()});
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!linkModal.hidden)closeLinkModal();if(!importModal.hidden)closeImport();if(!camModal.hidden)stopCamera()});
 
 /* ---------- start ---------- */
 redrawPreview();

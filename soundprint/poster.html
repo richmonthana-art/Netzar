@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NETZAR - Poster QR</title>
+<link rel="icon" type="image/png" href="icons/netzar-icon.png">
+<style>
+:root{--blue:#1238e8;--yellow:#ffe52b;--ink:#101a2c;--light:#eef2ff;--green:#168b59;--red:#a32323}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;padding:20px;background:#fff;color:var(--ink);font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif}
+.page{width:100%;max-width:720px;margin:0 auto}
+
+/* Header — same structure as NETZAR BLUE */
+.top{background:#fff;color:var(--ink);padding:17px max(20px,calc((100vw - 1160px)/2));border-bottom:3px solid var(--ink);box-shadow:0 4px 0 rgba(16,26,44,.05);display:flex;align-items:center;justify-content:space-between;gap:16px;margin:-20px -20px 0}
+.brand{font-size:21px;letter-spacing:.08em;color:var(--ink);font-weight:900}
+.brand span{display:inline-block;background:var(--blue);color:#fff;border:2px solid var(--ink);border-radius:999px;padding:2px 10px;transform:rotate(-3deg);margin-left:3px}
+.brand small{display:block;color:#687386;letter-spacing:.18em;font-size:10px;font-weight:800;margin-top:5px}
+.top a{color:var(--ink);text-decoration:none;border:2px solid var(--ink);border-radius:999px;background:var(--yellow);font-weight:900;padding:9px 13px;font-size:13px;box-shadow:0 3px 0 var(--ink);white-space:nowrap}
+.top a:hover{transform:translateY(-2px)}
+@media(max-width:480px){body{padding:10px}.top{margin:-10px -10px 0;padding:14px 12px;gap:9px}.brand{font-size:17px}.brand small{font-size:8px;letter-spacing:.1em}.top a{font-size:10px;padding:8px 9px}}
+
+/* Switch */
+.mode-switch{position:relative;display:grid;grid-template-columns:1fr 1fr;width:min(100%,320px);margin:22px auto 6px;padding:4px;background:#fff;border:3px solid var(--ink);border-radius:999px;box-shadow:0 5px 0 var(--ink)}
+.switch-thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);background:var(--blue);border-radius:999px;transition:transform .25s cubic-bezier(.4,.1,.2,1)}
+.mode-switch[data-mode="scan"] .switch-thumb{transform:translateX(100%)}
+.mode-switch button{position:relative;z-index:1;border:0;background:transparent;box-shadow:none;color:var(--ink);font:inherit;font-weight:900;font-size:15px;letter-spacing:.06em;padding:12px 0;min-height:0;border-radius:999px;cursor:pointer;transition:color .2s}
+.mode-switch button[aria-selected="true"]{color:#fff}
+.mode-switch button:active{transform:none;box-shadow:none}
+
+/* Panels + buttons */
+.panel{margin:18px 0;padding:16px;background:#fff;border:3px solid var(--ink);border-radius:24px;box-shadow:0 7px 0 rgba(16,26,44,.10)}
+.panel h2{margin:0 0 4px;color:var(--blue);font-size:18px;font-weight:900}
+.panel h3{margin:16px 0 8px;color:var(--blue);font-size:15px;font-weight:900}
+.sub{font-size:13px;color:#596579;margin:0 0 12px;line-height:1.4}
+button{font-family:inherit;font-weight:900;font-size:15px;min-height:48px;padding:10px 18px;border:2px solid var(--ink);border-radius:999px;background:var(--yellow);color:var(--ink);box-shadow:0 4px 0 var(--ink);cursor:pointer}
+button:active:not(:disabled){transform:translateY(2px);box-shadow:0 2px 0 var(--ink)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+button.primary{background:var(--blue);color:#fff}
+button.ghost{background:#fff;color:var(--blue)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap}
+.btn-row button{flex:1;min-width:104px}
+.center-row{display:flex;justify-content:center;gap:14px;margin:16px 0 6px}
+.center-row button{flex:1;max-width:190px}
+
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 0}
+.chip{background:#f4f6ff;border:1px solid #dce3ff;border-radius:14px;padding:10px;font-size:13px;overflow-wrap:anywhere}
+.chip strong{display:block;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#68738a;margin-bottom:3px}
+.chip.wide{grid-column:1/-1}
+.chip.ok{border-color:#a9dcc3;background:#f0faf5}
+@media(max-width:480px){.chips{grid-template-columns:1fr}}
+
+.stage{position:relative;width:100%;aspect-ratio:1/1;border:3px solid var(--ink);border-radius:18px;overflow:hidden;background:#edf1fa;display:flex;align-items:center;justify-content:center}
+.stage canvas,.stage img{width:100%;height:100%;display:block}
+.stage img{object-fit:contain}
+.stage-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:#7a8498;font-weight:800;font-size:13px;letter-spacing:.06em}
+
+.status{min-height:22px;margin:10px 0 0;text-align:center;color:var(--blue);font-weight:700;font-size:13px}
+.status.bad{color:var(--red)}
+
+label.field{display:block;font-size:12px;font-weight:800;color:#25304a;margin-top:10px}
+input[type=text],input[type=url]{width:100%;margin-top:5px;padding:12px;border:1px solid #cfd7f3;border-radius:10px;font:inherit;font-size:14px;color:var(--ink);background:#fff}
+input[readonly]{background:#f7f8ff}
+input:focus{border-color:var(--blue);outline:none}
+.link-row{display:flex;gap:8px;align-items:flex-end}
+.link-row .grow{flex:1;min-width:0}
+.link-row button{min-height:46px;padding:8px 16px}
+.open-link{display:inline-block;margin-top:8px;font-size:12px;font-weight:800;color:var(--blue)}
+.fields2{display:grid;grid-template-columns:1fr 1fr;gap:0 11px}
+.fields2 .full{grid-column:1/-1}
+@media(max-width:430px){.fields2{grid-template-columns:1fr}}
+.note{font-size:12px;color:#64708a;margin:8px 0 0;line-height:1.4}
+
+/* Wall */
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.wall-item{position:relative;border:2px solid var(--ink);border-radius:16px;overflow:hidden;background:#f7f8ff;cursor:pointer;box-shadow:0 4px 0 var(--ink)}
+.wall-item img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover}
+.wall-item .cap{padding:7px 9px;font-size:11px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wall-item .del{position:absolute;top:6px;right:6px;width:30px;height:30px;min-height:0;padding:0;font-size:16px;line-height:1;background:#fff;color:var(--red);border-color:var(--red);box-shadow:none}
+.wall-empty{padding:22px 10px;text-align:center;color:#7a8498;font-weight:700;font-size:13px}
+
+/* Modals */
+.modal{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,18,48,.62)}
+.dialog{width:min(100%,480px);max-height:92vh;overflow:auto;background:#fff;border:3px solid var(--ink);border-radius:22px;padding:20px;box-shadow:0 16px 50px #0005}
+.dialog-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.dialog-head h2{margin:0;color:var(--blue);font-size:20px}
+.dialog .x{width:40px;height:40px;min-height:0;padding:0;border-radius:50%;background:var(--yellow);font-size:24px;line-height:1}
+.dialog .actions{display:flex;gap:10px;margin-top:16px}
+.dialog .actions button{flex:1}
+.pick{display:block;margin-top:12px;padding:13px;border:2px dashed #b9c6ff;border-radius:12px;background:#f7f8ff;font-weight:800;color:#263b9a;font-size:14px;cursor:pointer}
+.pick input{display:block;width:100%;margin-top:9px;font-weight:400;color:#25304a}
+
+/* Camera scanner */
+.cam-video{display:block;width:100%;max-height:52vh;min-height:220px;object-fit:cover;background:#101a2c;border:3px solid var(--blue);border-radius:16px}
+.cam-chips{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.cam-chips .chip{padding:8px 10px}
+.scan-tools{margin-top:0}
+.scan-tools button{max-width:230px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">NETZAR <span>BLUE</span><small>POSTER QR · CREATE &amp; SCAN</small></div>
+  <a href="blue.html" aria-label="Back to Blue Tickets">← BLUE TICKETS</a>
+</header>
+
+<main class="page">
+  <div class="mode-switch" id="modeSwitch" data-mode="create" role="tablist" aria-label="Poster mode">
+    <span class="switch-thumb" aria-hidden="true"></span>
+    <button type="button" role="tab" id="tabCreate" aria-selected="true" aria-controls="createPage">CREATE</button>
+    <button type="button" role="tab" id="tabScan" aria-selected="false" aria-controls="scanPage">SCAN</button>
+  </div>
+
+  <!-- ============ CREATE ============ -->
+  <section id="createPage" role="tabpanel" aria-labelledby="tabCreate">
+    <div class="panel">
+      <h2>Build your poster</h2>
+      <p class="sub">Pick an image, add a hyperlink, then create. Your current profile QR goes in the top-left corner and the hyperlink QR in the bottom-right corner.</p>
+      <div class="btn-row">
+        <button type="button" id="btnImage">IMAGE</button>
+        <button type="button" id="btnLink">HYPERLINK</button>
+        <button type="button" id="btnCreate" class="primary">CREATE</button>
+      </div>
+      <input id="imageInput" type="file" accept="image/*" hidden>
+      <div class="chips">
+        <div class="chip" id="chipImage"><strong>3 · Image</strong><span>Not chosen yet</span></div>
+        <div class="chip" id="chipLink"><strong>2 · Hyperlink QR</strong><span>Not added yet</span></div>
+        <div class="chip wide" id="chipProfile"><strong>1 · Current profile QR</strong><span>Loading…</span></div>
+      </div>
+    </div>
+
+    <div class="stage" aria-label="Poster preview"><canvas id="posterCanvas" width="1200" height="1200"></canvas></div>
+    <p class="status" id="createStatus" role="status" aria-live="polite"></p>
+    <div class="center-row"><button type="button" id="btnSave" class="primary" disabled>SAVE POSTER</button></div>
+  </section>
+
+  <!-- ============ SCAN ============ -->
+  <section id="scanPage" role="tabpanel" aria-labelledby="tabScan" hidden>
+    <div class="stage" aria-label="Imported poster preview">
+      <img id="scanImg" alt="Imported poster" hidden>
+      <div class="stage-empty" id="scanEmpty">IMPORT A POSTER TO PREVIEW IT</div>
+    </div>
+    <div class="center-row">
+      <button type="button" id="btnImport">IMPORT</button>
+      <button type="button" id="btnScan" class="primary" disabled>SCAN</button>
+    </div>
+    <div class="center-row scan-tools">
+      <button type="button" id="btnCamera" class="primary">&#9635; SCAN WITH CAMERA</button>
+    </div>
+    <p class="status" id="scanStatus" role="status" aria-live="polite"></p>
+
+    <div class="panel" id="resultPanel" hidden>
+      <h2>Received from poster</h2>
+      <p class="sub">Scanned from the two QR codes on the poster.</p>
+
+      <div class="link-row">
+        <label class="field grow" style="margin-top:0">Hyperlink
+          <input id="resLink" type="text" readonly placeholder="No hyperlink QR found">
+        </label>
+        <button type="button" id="copyLink" class="ghost">COPY</button>
+      </div>
+      <a class="open-link" id="openLink" href="#" target="_blank" rel="noopener noreferrer" hidden>Open link ↗</a>
+
+      <h3>Profile</h3>
+      <div class="fields2">
+        <label class="field">Username<input id="resUser" type="text" readonly placeholder="Username"></label>
+        <label class="field">Phone number<input id="resPhone" type="text" readonly placeholder="Phone number"></label>
+        <label class="field full">Location<input id="resLocation" type="text" readonly placeholder="Location"></label>
+      </div>
+      <p class="note" id="noProfileNote" hidden>No NETZAR profile QR was found on this poster, so there is nothing to save to Blue.</p>
+      <div class="center-row" style="margin-bottom:0"><button type="button" id="btnSaveBlue" class="primary" disabled>SAVE TO BLUE</button></div>
+      <p class="status" id="blueStatus" role="status" aria-live="polite"></p>
+    </div>
+
+    <div class="panel">
+      <h2>Poster Wall</h2>
+      <p class="sub">Scanned posters are pinned here. Tap one to bring its details back.</p>
+      <div class="wall" id="wall"></div>
+    </div>
+  </section>
+</main>
+
+<!-- Hyperlink dialog -->
+<section class="modal" id="linkModal" role="dialog" aria-modal="true" aria-labelledby="linkTitle" hidden>
+  <div class="dialog">
+    <div class="dialog-head"><h2 id="linkTitle">Add hyperlink</h2><button type="button" class="x" id="linkClose" aria-label="Close">×</button></div>
+    <p class="sub">This link becomes the QR code in the bottom-right corner.</p>
+    <label class="field" style="margin-top:0">Hyperlink<input id="linkInput" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com"></label>
+    <p class="status" id="linkError" role="alert" style="text-align:left"></p>
+    <div class="actions"><button type="button" id="linkOk" class="primary">USE LINK</button><button type="button" id="linkCancel" class="ghost">CANCEL</button></div>
+  </div>
+</section>
+
+<!-- Import dialog -->
+<section class="modal" id="importModal" role="dialog" aria-modal="true" aria-labelledby="importTitle" hidden>
+  <div class="dialog">
+    <div class="dialog-head"><h2 id="importTitle">Import poster</h2><button type="button" class="x" id="importClose" aria-label="Close">×</button></div>
+    <p class="sub">Load the poster you made on the Create page, or choose a poster image saved on this device.</p>
+    <button type="button" id="useCreated" class="primary" style="width:100%" disabled>USE POSTER FROM CREATE</button>
+    <label class="pick">Choose a poster image<input id="scanInput" type="file" accept="image/*"></label>
+    <p class="status" id="importNote" style="text-align:left"></p>
+  </div>
+</section>
+
+<!-- Live camera scan dialog -->
+<section class="modal" id="camModal" role="dialog" aria-modal="true" aria-labelledby="camTitle" hidden>
+  <div class="dialog">
+    <div class="dialog-head"><h2 id="camTitle">Scan a poster</h2><button type="button" class="x" id="camClose" aria-label="Close camera">×</button></div>
+    <p class="sub">Point the camera at the poster so both QR codes are in view. It reads them automatically.</p>
+    <video id="camVideo" class="cam-video" autoplay muted playsinline></video>
+    <div class="cam-chips">
+      <div class="chip" id="camChipProfile"><strong>Profile QR</strong><span>Looking…</span></div>
+      <div class="chip" id="camChipLink"><strong>Link QR</strong><span>Looking…</span></div>
+    </div>
+    <p class="status" id="camStatus" role="status" aria-live="polite"></p>
+    <div class="actions"><button type="button" id="camUse" class="primary" disabled>USE WHAT I HAVE</button><button type="button" id="camCancel" class="ghost">CLOSE</button></div>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const BLUE_KEY="netzar_blue_tickets";           // same library key blue.html uses
+const SIZE=1200,PLATE=360,PAD=28,MARGIN=40;     // poster geometry (px)
+const POS={profile:[MARGIN,MARGIN],link:[SIZE-MARGIN-PLATE,SIZE-MARGIN-PLATE]};
+const st={imageEl:null,imageName:"",link:"",profile:null,poster:null,scanBlob:null,result:null,scanUrl:null,wallUrls:[]};
+
+/* ---------- IndexedDB ---------- */
+function openDB(name,ver,upgrade){return new Promise((res,rej)=>{if(!("indexedDB" in window)){rej(new Error("IndexedDB is not supported"));return}const r=indexedDB.open(name,ver);r.onupgradeneeded=()=>upgrade(r.result);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error||new Error("Database error"));r.onblocked=()=>rej(new Error("Database blocked"))})}
+// Identical schema to blue.html so both pages share one database.
+const openNetzar=()=>openDB("NetzarInternalDB",2,db=>{if(!db.objectStoreNames.contains("profiles"))db.createObjectStore("profiles",{keyPath:"id"});if(!db.objectStoreNames.contains("importedContacts"))db.createObjectStore("importedContacts",{keyPath:"id",autoIncrement:true})});
+// Separate database for posters so blue.html's schema version is never touched.
+const openPoster=()=>openDB("NetzarPosterDB",1,db=>{if(!db.objectStoreNames.contains("last"))db.createObjectStore("last",{keyPath:"id"});if(!db.objectStoreNames.contains("wall"))db.createObjectStore("wall",{keyPath:"id"})});
+async function idb(open,store,mode,fn){const db=await open();try{return await new Promise((res,rej)=>{const t=db.transaction(store,mode);const req=fn(t.objectStore(store));t.oncomplete=()=>res(req&&req.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error("Cancelled"))})}finally{db.close()}}
+
+/* ---------- helpers ---------- */
+function say(id,msg,bad){const e=$(id);e.textContent=msg||"";e.classList.toggle("bad",!!bad)}
+function setChip(id,text,ok){const c=$(id);c.querySelector("span").textContent=text;c.classList.toggle("ok",!!ok)}
+function loadImage(blob){return new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(blob);im.onload=()=>{URL.revokeObjectURL(u);res(im)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("Could not open that image."))};im.src=u})}
+function canvasBlob(c,type,q){return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error("Could not export the image.")),type,q))}
+function uid(){return window.crypto&&crypto.randomUUID?crypto.randomUUID():"NZ-"+Date.now()+"-"+Math.random().toString(36).slice(2,10)}
+// Accept http(s) links only; adds https:// when no scheme was typed.
+function cleanLink(v){v=String(v||"").trim();if(!v||/\s/.test(v))return"";if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(v)){if(!v.includes(".")||/^[a-z][a-z0-9+.-]*:/i.test(v))return"";v="https://"+v}try{const u=new URL(v);return/^https?:$/.test(u.protocol)?u.href:""}catch{return""}}
+
+/* ---------- switch ---------- */
+function setMode(mode){
+  const scan=mode==="scan";
+  $("modeSwitch").dataset.mode=scan?"scan":"create";
+  $("tabCreate").setAttribute("aria-selected",String(!scan));
+  $("tabScan").setAttribute("aria-selected",String(scan));
+  $("createPage").hidden=scan;$("scanPage").hidden=!scan;
+  try{history.replaceState(null,"","#"+(scan?"scan":"create"))}catch{}
+  if(scan)refreshWall();else loadProfile();
+}
+$("tabCreate").onclick=()=>setMode("create");
+$("tabScan").onclick=()=>setMode("scan");
+
+/* ---------- profile (from blue.html's database) ---------- */
+async function loadProfile(){
+  try{const p=await idb(openNetzar,"profiles","readonly",s=>s.get("active"));st.profile=p&&p.profileId?p:null}catch{st.profile=null}
+  const c=$("chipProfile"),span=c.querySelector("span");span.textContent="";
+  if(st.profile){span.textContent=(st.profile.username||"Profile")+" · "+st.profile.profileId;c.classList.add("ok")}
+  else{c.classList.remove("ok");span.append("No saved profile yet. ");const a=document.createElement("a");a.href="blue.html";a.textContent="Open Blue Tickets";a.style.color="var(--blue)";span.append(a," and save one.")}
+}
+window.addEventListener("focus",loadProfile);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")loadProfile()});
+if("BroadcastChannel" in window){const ch=new BroadcastChannel("netzar-profile-updates");ch.addEventListener("message",e=>{if(e.data&&e.data.type==="profile-updated")loadProfile()})}
+// Same fields blue.html puts in its own profile QR (map URL omitted to keep the QR less dense; Blue rebuilds it from the location).
+function profilePayload(p){const o={app:"NETZAR",type:"blue-ticket",ticketType:"contact",profileId:p.profileId};for(const k of["username","phone","facebook","location"])if(p[k])o[k]=p[k];return JSON.stringify(o)}
+
+/* ---------- poster drawing ---------- */
+const cv=$("posterCanvas"),ctx=cv.getContext("2d");
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function drawBase(){
+  ctx.clearRect(0,0,SIZE,SIZE);
+  if(st.imageEl){const iw=st.imageEl.naturalWidth,ih=st.imageEl.naturalHeight,s=Math.max(SIZE/iw,SIZE/ih),w=iw*s,h=ih*s;ctx.drawImage(st.imageEl,(SIZE-w)/2,(SIZE-h)/2,w,h)}
+  else{const g=ctx.createLinearGradient(0,0,SIZE,SIZE);g.addColorStop(0,"#eef2ff");g.addColorStop(1,"#cdd8ff");ctx.fillStyle=g;ctx.fillRect(0,0,SIZE,SIZE)}
+}
+function drawGuides(){ // the sketch: 1 = profile QR, 2 = link QR, 3 = image
+  ctx.save();ctx.textAlign="center";ctx.textBaseline="middle";
+  const font=(w,s)=>w+" "+s+"px ui-rounded,'Trebuchet MS',system-ui,sans-serif";
+  for(const [n,label,[x,y]] of [["1","PROFILE QR",POS.profile],["2","LINK QR",POS.link]]){
+    ctx.setLineDash([20,12]);ctx.lineWidth=6;ctx.strokeStyle="#1238e8";ctx.fillStyle="rgba(255,255,255,.82)";
+    rr(ctx,x,y,PLATE,PLATE,28);ctx.fill();ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle="#1238e8";ctx.font=font(900,150);ctx.fillText(n,x+PLATE/2,y+PLATE/2-18);
+    ctx.font=font(900,34);ctx.fillText(label,x+PLATE/2,y+PLATE-60);
+  }
+  if(!st.imageEl){ctx.fillStyle="#1238e8";ctx.font=font(900,150);ctx.fillText("3",SIZE/2,SIZE/2-30);ctx.font=font(900,40);ctx.fillText("IMAGE",SIZE/2,SIZE/2+70)}
+  ctx.restore();
+}
+function redrawPreview(){drawBase();drawGuides();st.poster=null;$("btnSave").disabled=true}
+function makeQR(text,color){
+  if(typeof QRCode==="undefined")throw new Error("The QR library could not load. Check your internet connection and reload.");
+  const box=document.createElement("div");
+  new QRCode(box,{text,width:512,height:512,colorDark:color,colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});
+  const c=box.querySelector("canvas");if(!c)throw new Error("Could not draw the QR code.");return c;
+}
+function drawPlate(x,y,qr){
+  ctx.save();ctx.shadowColor="rgba(16,26,44,.35)";ctx.shadowBlur=22;ctx.shadowOffsetY=8;ctx.fillStyle="#fff";rr(ctx,x,y,PLATE,PLATE,30);ctx.fill();ctx.restore();
+  ctx.lineWidth=6;ctx.strokeStyle="#101a2c";rr(ctx,x,y,PLATE,PLATE,30);ctx.stroke();
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.drawImage(qr,x+PAD,y+PAD,PLATE-2*PAD,PLATE-2*PAD);
+}
+
+/* ---------- create page actions ---------- */
+$("btnImage").onclick=()=>$("imageInput").click();
+$("imageInput").addEventListener("change",async e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
+  if(!/^image\//.test(f.type)){say("createStatus","Please choose an image file.",true);return}
+  try{st.imageEl=await loadImage(f);st.imageName=f.name;setChip("chipImage",f.name,true);redrawPreview();say("createStatus","Image added. Add a hyperlink, then press CREATE.")}
+  catch(err){say("createStatus",err.message,true)}
+});
+
+const linkModal=$("linkModal");
+function openLinkModal(){$("linkInput").value=st.link;$("linkError").textContent="";linkModal.hidden=false;document.body.style.overflow="hidden";setTimeout(()=>$("linkInput").focus(),0)}
+function closeLinkModal(){linkModal.hidden=true;document.body.style.overflow=""}
+function applyLink(){
+  const raw=$("linkInput").value.trim(),l=cleanLink(raw);
+  if(!raw){$("linkError").textContent="Enter a hyperlink.";$("linkError").classList.add("bad");return}
+  if(!l){$("linkError").textContent="That isn't a valid web link. Use something like https://example.com";$("linkError").classList.add("bad");return}
+  st.link=l;setChip("chipLink",l,true);redrawPreview();closeLinkModal();say("createStatus","Hyperlink added. Press CREATE to build the poster.");
+}
+$("btnLink").onclick=openLinkModal;
+$("linkOk").onclick=applyLink;$("linkCancel").onclick=closeLinkModal;$("linkClose").onclick=closeLinkModal;
+$("linkInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();applyLink()}});
+linkModal.addEventListener("click",e=>{if(e.target===linkModal)closeLinkModal()});
+
+$("btnCreate").onclick=async()=>{
+  if(!st.imageEl)return say("createStatus","Add an image first.",true);
+  if(!st.link)return say("createStatus","Add a hyperlink first.",true);
+  await loadProfile();
+  if(!st.profile)return say("createStatus","No saved profile found. Save your profile in blue.html first (keep both files in the same folder or site).",true);
+  try{
+    const profileQR=makeQR(profilePayload(st.profile),"#1238e8"),linkQR=makeQR(st.link,"#101a2c");
+    drawBase();drawPlate(...POS.profile,profileQR);drawPlate(...POS.link,linkQR);
+  }catch(err){redrawPreview();return say("createStatus","Could not build the QR codes: "+(err.message||err)+" (a very long link can cause this).",true)}
+  try{
+    st.poster=await canvasBlob(cv,"image/png");$("btnSave").disabled=false;
+    idb(openPoster,"last","readwrite",s=>s.put({id:"last",blob:st.poster,at:Date.now()})).catch(()=>{});
+    say("createStatus","Poster created. Press SAVE POSTER to download it.");
+  }catch(err){say("createStatus",err.message,true)}
+};
+$("btnSave").onclick=()=>{
+  if(!st.poster)return;
+  const a=document.createElement("a");a.href=URL.createObjectURL(st.poster);a.download="netzar-poster-"+new Date().toISOString().slice(0,10)+".png";
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  say("createStatus","Poster saved as a PNG. Switch to SCAN and tap IMPORT to use it.");
+};
+
+/* ---------- scan page: import ---------- */
+const importModal=$("importModal");
+async function openImport(){
+  $("importNote").textContent="";importModal.hidden=false;document.body.style.overflow="hidden";
+  let has=false;try{has=!!(await idb(openPoster,"last","readonly",s=>s.get("last")))}catch{}
+  $("useCreated").disabled=!has;
+  if(!has)$("importNote").textContent="No poster created yet. Make one on the Create page, or choose an image below.";
+}
+function closeImport(){importModal.hidden=true;document.body.style.overflow=""}
+function showScanPreview(blob){
+  if(st.scanUrl)URL.revokeObjectURL(st.scanUrl);
+  st.scanUrl=URL.createObjectURL(blob);$("scanImg").src=st.scanUrl;$("scanImg").hidden=false;$("scanEmpty").hidden=true;
+}
+function loadScanBlob(blob){st.scanBlob=blob;st.result=null;showScanPreview(blob);$("btnScan").disabled=false;$("resultPanel").hidden=true;say("scanStatus","Poster imported. Press SCAN to read it.");say("blueStatus","")}
+$("btnImport").onclick=openImport;$("importClose").onclick=closeImport;
+importModal.addEventListener("click",e=>{if(e.target===importModal)closeImport()});
+$("useCreated").onclick=async()=>{
+  try{const r=await idb(openPoster,"last","readonly",s=>s.get("last"));if(!r)throw 0;loadScanBlob(r.blob);closeImport()}
+  catch{$("importNote").textContent="Could not load the created poster. Choose the saved image instead.";$("importNote").classList.add("bad")}
+};
+$("scanInput").addEventListener("change",e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
+  if(!/^image\//.test(f.type)){$("importNote").textContent="Please choose an image file.";$("importNote").classList.add("bad");return}
+  loadScanBlob(f);closeImport();
+});
+
+/* ---------- scan page: decode ---------- */
+function contrast(d){for(let i=0;i<d.length;i+=4){const v=d[i]*.299+d[i+1]*.587+d[i+2]*.114<128?0:255;d[i]=d[i+1]=d[i+2]=v}}
+function classify(raw){
+  const t=String(raw).trim();
+  try{
+    const d=JSON.parse(t);
+    if(d&&typeof d==="object"){
+      if(String(d.app||"").toUpperCase()==="NETZAR"&&String(d.type||"").toLowerCase()==="blue-ticket"){
+        const g=k=>String(d[k]??"").trim();
+        const profile={profileId:g("profileId"),username:g("username"),phone:g("phone"),facebook:g("facebook"),location:g("location"),mapUrl:g("mapUrl")};
+        if(profile.username||profile.phone||profile.location)return{profile};
+      }
+      return{};
+    }
+  }catch{}
+  const link=cleanLink(t);return link?{link}:{};
+}
+async function decodeAll(img){
+  const found=new Set(),iw=img.naturalWidth,ih=img.naturalHeight,m=Math.max(iw,ih);
+  const k=m>1800?1800/m:m<900?1200/m:1,W=Math.round(iw*k),H=Math.round(ih*k);
+  const base=document.createElement("canvas");base.width=W;base.height=H;base.getContext("2d").drawImage(img,0,0,W,H);
+  const complete=()=>{let p=false,l=false;for(const raw of found){const c=classify(raw);if(c.profile)p=true;if(c.link)l=true}return p&&l};
+  if("BarcodeDetector" in window){try{const det=new BarcodeDetector({formats:["qr_code"]});(await det.detect(base)).forEach(r=>r.rawValue&&found.add(r.rawValue))}catch{}}
+  if(complete())return[...found];
+  if(typeof jsQR!=="function"){if(found.size)return[...found];throw new Error("The QR scanner library could not load. Check your internet connection and try again.")}
+  // A photo of a real poster is rarely aligned to the corners: first read every QR anywhere in the frame (hiding each one after it is read).
+  for(const mode of["normal","contrast"]){const fx=base.getContext("2d",{willReadFrequently:true}),d=fx.getImageData(0,0,W,H);if(mode==="contrast")contrast(d.data);jsqrMulti(d.data,W,H,"attemptBoth").forEach(v=>found.add(v));if(complete())return[...found]}
+  // Poster layout puts the profile QR top-left and the link QR bottom-right; check those corners first, then the rest.
+  const regions=[[0,0,.46,.46],[.54,.54,.46,.46],[.54,0,.46,.46],[0,.54,.46,.46],[0,0,1,1]];
+  for(const [fx,fy,fw,fh] of regions){
+    const sx=Math.round(fx*W),sy=Math.round(fy*H),sw=Math.round(fw*W),sh=Math.round(fh*H),up=Math.max(sw,sh)<700?2:1;
+    const c=document.createElement("canvas");c.width=sw*up;c.height=sh*up;
+    const x=c.getContext("2d",{willReadFrequently:true});x.imageSmoothingEnabled=up===1?false:true;x.drawImage(base,sx,sy,sw,sh,0,0,c.width,c.height);
+    for(const mode of["normal","contrast"]){
+      const d=x.getImageData(0,0,c.width,c.height);if(mode==="contrast")contrast(d.data);
+      const r=jsQR(d.data,c.width,c.height,{inversionAttempts:"attemptBoth"});if(r&&r.data)found.add(r.data);
+    }
+    if(complete())break;
+    await new Promise(r=>setTimeout(r));
+  }
+  return[...found];
+}
+function showResult(out){
+  const panel=$("resultPanel");
+  if(!out){panel.hidden=true;return}
+  panel.hidden=false;
+  const link=out.link||"",p=out.profile;
+  $("resLink").value=link;$("copyLink").disabled=!link;
+  const open=$("openLink");if(link){open.href=link;open.hidden=false}else{open.hidden=true;open.removeAttribute("href")}
+  $("resUser").value=p?p.username:"";$("resPhone").value=p?p.phone:"";$("resLocation").value=p?p.location:"";
+  $("noProfileNote").hidden=!!p;$("btnSaveBlue").disabled=!p;$("btnSaveBlue").textContent="SAVE TO BLUE";say("blueStatus","");
+}
+$("btnScan").onclick=async()=>{
+  if(!st.scanBlob)return say("scanStatus","Import a poster first.",true);
+  const btn=$("btnScan");btn.disabled=true;say("scanStatus","Scanning poster…");
+  try{
+    const codes=await decodeAll(await loadImage(st.scanBlob)),out={link:"",profile:null};
+    for(const raw of codes){const c=classify(raw);if(c.link&&!out.link)out.link=c.link;if(c.profile&&!out.profile)out.profile=c.profile}
+    if(!out.link&&!out.profile){st.result=null;showResult(null);say("scanStatus","No NETZAR QR codes found. Use a clear, uncropped poster made on the Create page.",true);return}
+    st.result=out;showResult(out);
+    try{await addToWall(out);say("scanStatus","Poster scanned and pinned to the wall.")}
+    catch{say("scanStatus","Poster scanned, but it could not be pinned to the wall in this browser.",true)}
+  }catch(err){say("scanStatus",err.message||"Could not scan this poster.",true)}
+  finally{btn.disabled=false}
+};
+
+/* ---------- live camera + take picture ---------- */
+// Reads up to 3 QR codes from one frame: after each hit, that QR's area is painted white so the next one can be found.
+function jsqrMulti(data,w,h,inv){
+  const out=[];
+  for(let n=0;n<3;n++){
+    const r=jsQR(data,w,h,{inversionAttempts:inv});if(!r||!r.data)break;out.push(r.data);
+    const l=r.location,pts=[l.topLeftCorner,l.topRightCorner,l.bottomLeftCorner,l.bottomRightCorner],xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),pad=10;
+    const x0=Math.max(0,Math.floor(Math.min(...xs))-pad),x1=Math.min(w-1,Math.ceil(Math.max(...xs))+pad),y0=Math.max(0,Math.floor(Math.min(...ys))-pad),y1=Math.min(h-1,Math.ceil(Math.max(...ys))+pad);
+    for(let y=y0;y<=y1;y++){let i=(y*w+x0)*4;for(let x=x0;x<=x1;x++,i+=4){data[i]=data[i+1]=data[i+2]=255;data[i+3]=255}}
+  }
+  return out;
+}
+const camModal=$("camModal"),camVideo=$("camVideo"),cam={stream:null,active:false,raf:0,busy:false,last:0,tick:0,det:null,out:{link:"",profile:null},work:document.createElement("canvas")};
+function camUpdateUI(){
+  const p=cam.out.profile,l=cam.out.link;
+  setChip("camChipProfile",p?(p.username||"Profile found"):"Looking…",!!p);
+  setChip("camChipLink",l||"Looking…",!!l);
+  $("camUse").disabled=!(p||l);
+  say("camStatus",p&&l?"Both QR codes found!":p?"Profile QR found. Now show the link QR, or tap USE WHAT I HAVE.":l?"Link QR found. Now show the profile QR, or tap USE WHAT I HAVE.":"Hold the poster steady with both QR codes in view.");
+}
+function camAdd(raw){const c=classify(raw);let ch=false;if(c.link&&!cam.out.link){cam.out.link=c.link;ch=true}if(c.profile&&!cam.out.profile){cam.out.profile=c.profile;ch=true}return ch}
+async function camFrame(){
+  const v=camVideo,k=Math.min(1,1280/v.videoWidth),W=Math.round(v.videoWidth*k),H=Math.round(v.videoHeight*k),c=cam.work;
+  c.width=W;c.height=H;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(v,0,0,W,H);
+  const codes=[];
+  if(cam.det){try{(await cam.det.detect(c)).forEach(r=>r.rawValue&&codes.push(r.rawValue))}catch{}}
+  if(typeof jsQR==="function"){
+    codes.push(...jsqrMulti(x.getImageData(0,0,W,H).data,W,H,"dontInvert"));
+    // Every third frame also read the four quadrants, which helps with small or distant QR codes.
+    if(cam.tick++%3===0&&!(cam.out.link&&cam.out.profile)){
+      const sw=Math.round(W/2),sh=Math.round(H/2);
+      for(const [fx,fy] of[[0,0],[.5,0],[0,.5],[.5,.5]])codes.push(...jsqrMulti(x.getImageData(Math.round(fx*W),Math.round(fy*H),sw,sh).data,sw,sh,"dontInvert"));
+    }
+  }
+  let changed=false;for(const raw of codes)if(camAdd(raw))changed=true;
+  if(changed){camUpdateUI();if(cam.out.link&&cam.out.profile)await camFinish()}
+}
+function camLoop(){
+  if(!cam.active)return;
+  const now=performance.now();
+  if(camVideo.readyState>=2&&camVideo.videoWidth&&!cam.busy&&now-cam.last>130){cam.last=now;cam.busy=true;camFrame().catch(()=>{}).finally(()=>{cam.busy=false})}
+  cam.raf=requestAnimationFrame(camLoop);
+}
+function stopCamera(){
+  cam.active=false;cancelAnimationFrame(cam.raf);
+  if(cam.stream){cam.stream.getTracks().forEach(t=>t.stop());cam.stream=null}
+  camVideo.srcObject=null;camModal.hidden=true;document.body.style.overflow="";
+}
+async function startCamera(){
+  cam.out={link:"",profile:null};cam.tick=0;cam.busy=false;
+  camModal.hidden=false;document.body.style.overflow="hidden";camUpdateUI();say("camStatus","Requesting camera permission…");
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){say("camStatus","Camera access needs HTTPS or localhost and a supported browser.",true);return}
+  try{
+    cam.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}},audio:false});
+    camVideo.srcObject=cam.stream;await camVideo.play();
+    cam.det=("BarcodeDetector" in window)?new BarcodeDetector({formats:["qr_code"]}):null;
+    cam.active=true;camUpdateUI();camLoop();
+  }catch(err){
+    stopCamera();camModal.hidden=false;document.body.style.overflow="hidden";
+    say("camStatus",err&&err.name==="NotAllowedError"?"Camera permission was blocked. Allow camera access and try again.":((err&&err.message)||"Could not start the camera."),true);
+  }
+}
+async function camFinish(){
+  if(!cam.active)return;
+  const out={link:cam.out.link,profile:cam.out.profile};
+  const v=camVideo,s=document.createElement("canvas");s.width=v.videoWidth;s.height=v.videoHeight;s.getContext("2d").drawImage(v,0,0);
+  let blob=null;try{blob=await canvasBlob(s,"image/jpeg",.9)}catch{}
+  stopCamera();
+  if(blob){st.scanBlob=blob;showScanPreview(blob);$("btnScan").disabled=false}
+  st.result=out;showResult(out);
+  try{if(blob){await addToWall(out);say("scanStatus","Poster scanned with the camera and pinned to the wall.")}else say("scanStatus","Poster scanned with the camera.")}
+  catch{say("scanStatus","Poster scanned, but it could not be pinned to the wall in this browser.",true)}
+}
+$("btnCamera").onclick=startCamera;
+$("camClose").onclick=stopCamera;$("camCancel").onclick=stopCamera;
+$("camUse").onclick=camFinish;
+camModal.addEventListener("click",e=>{if(e.target===camModal)stopCamera()});
+
+/* ---------- copy ---------- */
+$("copyLink").onclick=async()=>{
+  const input=$("resLink"),v=input.value;if(!v)return;
+  let ok=false;
+  try{await navigator.clipboard.writeText(v);ok=true}catch{input.select();try{ok=document.execCommand("copy")}catch{}}
+  const b=$("copyLink");b.textContent=ok?"COPIED ✓":"PRESS CTRL+C";setTimeout(()=>{b.textContent="COPY"},1600);
+};
+
+/* ---------- save to Blue (same library + record format as blue.html) ---------- */
+$("btnSaveBlue").onclick=async()=>{
+  const p=st.result&&st.result.profile;if(!p)return;
+  const btn=$("btnSaveBlue");btn.disabled=true;
+  try{
+    let tickets=[];try{tickets=JSON.parse(localStorage.getItem(BLUE_KEY))||[]}catch{}if(!Array.isArray(tickets))tickets=[];
+    const dup=tickets.find(t=>p.profileId?t.profileId===p.profileId:(t.username===p.username&&t.phone===p.phone));
+    if(dup){say("blueStatus","This profile is already in your Blue library.");btn.textContent="ALREADY SAVED ✓";return}
+    const ticket={ticketId:uid(),ticketType:"contact",profileId:p.profileId||"",username:p.username,phone:p.phone,facebook:p.facebook,location:p.location,mapUrl:p.mapUrl||(/^https?:\/\//i.test(p.location)?p.location:""),reference:p.username||p.phone||"Imported contact",code:p.phone,savedAt:new Date().toISOString()};
+    tickets.push(ticket);localStorage.setItem(BLUE_KEY,JSON.stringify(tickets));
+    try{await idb(openNetzar,"importedContacts","readwrite",s=>s.add({app:"NETZAR",type:"imported-contact",profileId:ticket.profileId,username:ticket.username,phone:ticket.phone,facebook:ticket.facebook,location:ticket.location,mapUrl:ticket.mapUrl,savedAt:ticket.savedAt}))}
+    catch(e){tickets.pop();localStorage.setItem(BLUE_KEY,JSON.stringify(tickets));throw e}
+    btn.textContent="SAVED ✓";say("blueStatus","Saved to your Blue library. Open Blue Tickets to see it.");
+  }catch{say("blueStatus","Could not save to Blue. Check that site storage is available and that blue.html is on the same site as this page.",true);btn.disabled=false}
+};
+
+/* ---------- wall ---------- */
+async function thumbBlob(blob){
+  try{const im=await loadImage(blob),m=Math.max(im.naturalWidth,im.naturalHeight),k=Math.min(1,900/m),c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);return await canvasBlob(c,"image/jpeg",.85)}
+  catch{return blob}
+}
+async function addToWall(out){
+  const key=(out.link||"")+"|"+((out.profile&&(out.profile.profileId||out.profile.username))||"");
+  const all=await idb(openPoster,"wall","readonly",s=>s.getAll()),ex=all.find(r=>r.key===key);
+  const rec={id:ex?ex.id:"w"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),key,blob:await thumbBlob(st.scanBlob),link:out.link,profile:out.profile,at:Date.now()};
+  await idb(openPoster,"wall","readwrite",s=>s.put(rec));
+  await refreshWall();
+}
+async function refreshWall(){
+  const wall=$("wall");st.wallUrls.forEach(u=>URL.revokeObjectURL(u));st.wallUrls=[];wall.textContent="";
+  let all=[];try{all=await idb(openPoster,"wall","readonly",s=>s.getAll())}catch{}
+  if(!all.length){const d=document.createElement("div");d.className="wall-empty";d.style.gridColumn="1/-1";d.textContent="No posters on the wall yet.";wall.appendChild(d);return}
+  all.sort((a,b)=>b.at-a.at).forEach(rec=>{
+    const item=document.createElement("div");item.className="wall-item";item.tabIndex=0;item.setAttribute("role","button");
+    const img=document.createElement("img"),url=URL.createObjectURL(rec.blob);st.wallUrls.push(url);img.src=url;img.alt="Scanned poster";
+    const cap=document.createElement("div");cap.className="cap";cap.textContent=(rec.profile&&rec.profile.username)||rec.link||"Poster";
+    const del=document.createElement("button");del.type="button";del.className="del";del.textContent="×";del.title="Remove from wall";del.setAttribute("aria-label","Remove poster from wall");
+    del.onclick=async ev=>{ev.stopPropagation();try{await idb(openPoster,"wall","readwrite",s=>s.delete(rec.id))}catch{}refreshWall()};
+    const open=()=>{st.scanBlob=rec.blob;showScanPreview(rec.blob);$("btnScan").disabled=false;st.result={link:rec.link||"",profile:rec.profile||null};showResult(st.result);say("scanStatus","Loaded from the wall.");window.scrollTo({top:0,behavior:"smooth"})};
+    item.onclick=open;item.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}};
+    item.append(img,cap,del);wall.appendChild(item);
+  });
+}
+
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!linkModal.hidden)closeLinkModal();if(!importModal.hidden)closeImport();if(!camModal.hidden)stopCamera()});
+
+/* ---------- start ---------- */
+redrawPreview();
+loadProfile();
+setMode(location.hash==="#scan"?"scan":"create");
+</script>
+</body>
+</html>
