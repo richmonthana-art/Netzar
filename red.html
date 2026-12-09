@@ -78,6 +78,13 @@ body{background:linear-gradient(180deg,#ffffff 0%,#f7fbff 62%,#f2fbf6 100%);colo
 .photo-scan-panel{margin-top:18px;padding:16px;border:2px solid var(--ink);border-radius:18px;background:#fff;box-shadow:0 3px 0 rgba(16,26,44,.06)}.photo-scan-heading{display:grid;gap:5px}.photo-scan-heading strong{font-size:13px;font-weight:1000;letter-spacing:.07em}.qr-picture-preview{margin-top:14px;padding:12px;border:2px dashed #aab6c8;border-radius:15px;background:#f8fbff;text-align:center}.qr-picture-preview img{display:block;max-width:100%;max-height:300px;object-fit:contain;margin:0 auto 8px;border-radius:10px}.image-qr-reader{position:absolute;left:-10000px;top:0;width:320px;height:320px;overflow:hidden}.photo-scan-panel .actions{margin-top:12px}
 @media(max-width:520px){.photo-ticket-preview{justify-items:center;padding:16px}.modal-qr{width:min(240px,100%);height:auto;aspect-ratio:1}.modal-qr canvas,.modal-qr img{width:100%!important;height:auto!important}}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#1010ed">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NETZAR">
 </head>
 <body>
 <header class="top"><div class="brand">NETZAR <span style="color:#fff;background:#E53935">RED</span><small>EVENT MAKER · TICKET CONTROL</small></div><nav class="top-actions"><a class="ticket-nav-link" href="red_ticket.html" aria-label="Open ticket library">▦ TICKET</a><a href="netzar_homepage.html">← NETZAR HOME</a></nav></header>
@@ -328,4 +335,5 @@ $('quickCreateTicket').onclick=()=>{const body=$('createEventBody');if(body.clas
 $('quickScanTicket').onclick=()=>{document.getElementById('entranceScannerSection').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('startScan').click(),450)};
 if(!$('eventDateTime').value){const now=new Date();const local=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,16);$('eventDateTime').value=local}connect();
 })();
-</script></body></html>
+</script><script>if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
+</body></html>

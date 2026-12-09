@@ -57,7 +57,19 @@ body.phone-mode .between-item{width:112px;height:112px;max-height:none;border-wi
 .create-box .image-preview{max-width:100%;max-height:180px;justify-self:center;border:1px solid #d7ddea;border-radius:10px}
 .create-box [hidden]{display:none}
 .bubble.thumb{object-fit:cover;background:#fff}
+/* Desktop: drag the bottom-right corner of a sticker to make it smaller or bigger. */
+.between-item .between-body{flex:1 1 auto;min-height:0}
+.resize-handle{position:absolute;right:4px;bottom:4px;width:18px;height:18px;cursor:nwse-resize;touch-action:none;user-select:none;z-index:5;border-radius:4px;background:linear-gradient(135deg,transparent 0 48%,var(--ink) 48% 56%,transparent 56% 68%,var(--ink) 68% 76%,transparent 76%);opacity:.7}
+.resize-handle:hover{opacity:1}
+body.phone-mode .resize-handle{display:none}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#1010ed">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NETZAR">
 </head>
 <body>
 <main class="page">
@@ -191,6 +203,27 @@ function makeBalloonDraggable(balloon,handle){
  handle.addEventListener('pointermove',e=>{if(dragging)placeWindow(balloon,e.clientX-offsetX,e.clientY-offsetY)});
  const stop=()=>{dragging=false};handle.addEventListener('pointerup',stop);handle.addEventListener('pointercancel',stop);handle.addEventListener('lostpointercapture',stop);
 }
+function sizeWindow(win,w,h){
+ const minW=150,minH=90;
+ const maxW=Math.max(minW,window.innerWidth-win.offsetLeft),maxH=Math.max(minH,window.innerHeight-win.offsetTop);
+ win.style.maxHeight='none';
+ win.style.width=Math.max(minW,Math.min(maxW,w))+'px';
+ win.style.height=Math.max(minH,Math.min(maxH,h))+'px';
+ win.dataset.sized='1';
+}
+function makeResizable(win){
+ const grip=make('div','resize-handle');grip.title='Drag to resize';grip.setAttribute('aria-hidden','true');
+ let resizing=false,startX=0,startY=0,startW=0,startH=0;
+ grip.addEventListener('pointerdown',e=>{
+  if(document.body.classList.contains('phone-mode'))return;
+  resizing=true;startX=e.clientX;startY=e.clientY;startW=win.offsetWidth;startH=win.offsetHeight;
+  grip.setPointerCapture(e.pointerId);e.preventDefault();e.stopPropagation();bringToFront(win);
+ });
+ grip.addEventListener('pointermove',e=>{if(resizing)sizeWindow(win,startW+e.clientX-startX,startH+e.clientY-startY)});
+ const stop=()=>{resizing=false};
+ grip.addEventListener('pointerup',stop);grip.addEventListener('pointercancel',stop);grip.addEventListener('lostpointercapture',stop);
+ win.appendChild(grip);
+}
 function closeItem(key){
  const win=openWindows.get(key);if(!win)return;
  win.remove();openWindows.delete(key);
@@ -219,6 +252,7 @@ function openSticker(source,r){
  bringToFront(win);
  win.addEventListener('pointerdown',()=>bringToFront(win));
  makeBalloonDraggable(win,head);
+ makeResizable(win);
 }
 function closeSticker(){$('stickerWindow').hidden=true;$('windowBody').innerHTML='';openWindows.clear()}
 window.addEventListener('resize',()=>openWindows.forEach(w=>placeWindow(w,w.offsetLeft,w.offsetTop)));
@@ -238,7 +272,7 @@ function saveLayout(){
  const list=readLayouts(),index=list.findIndex(l=>l.name===name);
  if(index>=0&&!confirm('Replace the saved In-Between called "'+name+'"?'))return;
  // Back to front, so reopening keeps the same stacking order.
- const windows=[...openWindows.values()].sort((a,b)=>a.style.zIndex-b.style.zIndex).map(w=>({source:w.dataset.source,key:w.dataset.key,x:w.offsetLeft,y:w.offsetTop}));
+ const windows=[...openWindows.values()].sort((a,b)=>a.style.zIndex-b.style.zIndex).map(w=>({source:w.dataset.source,key:w.dataset.key,x:w.offsetLeft,y:w.offsetTop,...(w.dataset.sized?{w:w.offsetWidth,h:w.offsetHeight}:{})}));
  const layout={name,windows,savedAt:new Date().toISOString()};
  if(index>=0)list[index]=layout;else list.unshift(layout);
  if(writeLayouts(list)){renderLayouts();say('In-Between saved')}
@@ -250,7 +284,9 @@ function openLayout(layout){
   const record=recordsFor(w.source).find(r=>r&&typeof r==='object'&&keyOf(w.source,r)===w.key);
   if(!record){missing++;return}
   openSticker(w.source,record);
-  placeWindow(openWindows.get(w.key),w.x,w.y);
+  const opened=openWindows.get(w.key);
+  if(w.w&&w.h&&!document.body.classList.contains('phone-mode'))sizeWindow(opened,w.w,w.h);
+  placeWindow(opened,w.x,w.y);
  });
  if(missing)alert(missing+' item'+(missing===1?' is':'s are')+' no longer in the library, so '+(missing===1?'it was':'they were')+' not opened.');
 }
@@ -315,7 +351,7 @@ function setViewMode(mode){
  // Reposition open stickers so they remain inside the visible screen.
  if(phone){
   let i=0;
-  openWindows.forEach(win=>{placeWindow(win,12+(i%3)*122,64+Math.floor(i/3)*122);i++});
+  openWindows.forEach(win=>{win.style.width=win.style.height=win.style.maxHeight='';delete win.dataset.sized;placeWindow(win,12+(i%3)*122,64+Math.floor(i/3)*122);i++});
  }else{
   let i=0;
   openWindows.forEach(win=>{placeWindow(win,24+(i%6)*36,76+(i%6)*44);i++});
@@ -336,5 +372,6 @@ const savedView=(()=>{try{return localStorage.getItem(VIEW_KEY)}catch(_){return 
 setViewMode(savedView==='phone'||(!savedView&&window.matchMedia('(max-width: 560px)').matches)?'phone':'desktop');
 window.addEventListener('storage',e=>{if([YELLOW_KEY,GREEN_KEY,BLUE_KEY].includes(e.key))render();if(e.key===LAYOUT_KEY)renderLayouts()});render();renderLayouts();
 </script>
+<script>if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
 </body>
 </html>

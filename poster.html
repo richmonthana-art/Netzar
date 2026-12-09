@@ -99,6 +99,13 @@ input:focus{border-color:var(--blue);outline:none}
 .scan-tools{margin-top:0}
 .scan-tools button{max-width:230px}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#1010ed">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NETZAR">
 </head>
 <body>
 <header class="top">
@@ -148,9 +155,7 @@ input:focus{border-color:var(--blue);outline:none}
     </div>
     <div class="center-row scan-tools">
       <button type="button" id="btnCamera" class="primary">&#9635; SCAN WITH CAMERA</button>
-      <button type="button" id="btnPhoto">&#128247; TAKE PICTURE</button>
     </div>
-    <input id="photoInput" type="file" accept="image/*" capture="environment" hidden>
     <p class="status" id="scanStatus" role="status" aria-live="polite"></p>
 
     <div class="panel" id="resultPanel" hidden>
@@ -495,7 +500,7 @@ function stopCamera(){
 async function startCamera(){
   cam.out={link:"",profile:null};cam.tick=0;cam.busy=false;
   camModal.hidden=false;document.body.style.overflow="hidden";camUpdateUI();say("camStatus","Requesting camera permission…");
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){say("camStatus","Camera access needs HTTPS or localhost and a supported browser. Use TAKE PICTURE instead.",true);return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){say("camStatus","Camera access needs HTTPS or localhost and a supported browser.",true);return}
   try{
     cam.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}},audio:false});
     camVideo.srcObject=cam.stream;await camVideo.play();
@@ -503,7 +508,7 @@ async function startCamera(){
     cam.active=true;camUpdateUI();camLoop();
   }catch(err){
     stopCamera();camModal.hidden=false;document.body.style.overflow="hidden";
-    say("camStatus",err&&err.name==="NotAllowedError"?"Camera permission was blocked. Allow camera access and try again, or use TAKE PICTURE.":((err&&err.message)||"Could not start the camera."),true);
+    say("camStatus",err&&err.name==="NotAllowedError"?"Camera permission was blocked. Allow camera access and try again.":((err&&err.message)||"Could not start the camera."),true);
   }
 }
 async function camFinish(){
@@ -521,13 +526,6 @@ $("btnCamera").onclick=startCamera;
 $("camClose").onclick=stopCamera;$("camCancel").onclick=stopCamera;
 $("camUse").onclick=camFinish;
 camModal.addEventListener("click",e=>{if(e.target===camModal)stopCamera()});
-// Take a new picture of a printed poster (opens the phone camera) and scan it straight away.
-$("btnPhoto").onclick=()=>$("photoInput").click();
-$("photoInput").addEventListener("change",e=>{
-  const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
-  if(!/^image\//.test(f.type)){say("scanStatus","Please take or choose an image.",true);return}
-  loadScanBlob(f);$("btnScan").click();
-});
 
 /* ---------- copy ---------- */
 $("copyLink").onclick=async()=>{
@@ -588,5 +586,6 @@ redrawPreview();
 loadProfile();
 setMode(location.hash==="#scan"?"scan":"create");
 </script>
+<script>if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
 </body>
 </html>

@@ -37,6 +37,13 @@ h1{font-size:clamp(25px,5vw,38px);margin:0 0 16px}.btn{display:inline-flex;align
 .qr-tap{display:block;margin-top:7px;font-size:11px;color:var(--blue);font-weight:900}
 @media(max-width:650px){.qr-panel{padding:16px}.qr-panel img{max-width:min(78vw,300px)}.qr-zoom{padding:8px}.qr-zoom-card{padding:14px;width:100%}.qr-zoom-image{width:100%;max-height:none}}
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#1010ed">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NETZAR">
 </head>
 <body>
 <header class="top"><a href="red.html">← RED HOME</a></header>
@@ -275,5 +282,6 @@ h1{font-size:clamp(25px,5vw,38px);margin:0 0 16px}.btn{display:inline-flex;align
  openDB().then(renderLibrary).catch(error=>{$('libraryList').textContent='Ticket storage is unavailable in this browser.';console.error(error)});
 })();
 </script>
+<script>if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
 </body>
 </html>
