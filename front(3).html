@@ -220,8 +220,100 @@
     </section>
   </main>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="netzar_layers3d.js"></script>
-  <script>NetzarLayers3D.mount(document.getElementById('logo3d'), { src:'assets/netzar-globe3d.png', depth:0.05, layers:30, margin:1.3, edge:0x07075c, onReady:function(){ document.body.classList.add('has3d'); } });</script>
+<script>
+(function () {
+  var canvas = document.getElementById('logo3d');
+  var srcImg = document.getElementById('globe-fallback');
+  if (!canvas || !srcImg || typeof THREE === 'undefined') return;
+
+  var LAYERS = 30, DEPTH = 0.05, MARGIN = 1.3, EDGE = '#07075c';
+
+  function start() {
+    try { build(); } catch (e) { console.error('NETZAR 3D logo failed, keeping flat logo:', e); }
+  }
+
+  function build() {
+    var iw = srcImg.naturalWidth, ih = srcImg.naturalHeight;
+    if (!iw || !ih) return;
+    var aspect = iw / ih;
+
+    // Colour texture (front face only).
+    var colorCanvas = document.createElement('canvas');
+    colorCanvas.width = iw; colorCanvas.height = ih;
+    colorCanvas.getContext('2d').drawImage(srcImg, 0, 0);
+    var colorTex = new THREE.CanvasTexture(colorCanvas);
+
+    // Solid single-colour silhouette used for the sides AND the back, so the
+    // back of the logo is never a mirrored copy of the front.
+    var silCanvas = document.createElement('canvas');
+    silCanvas.width = iw; silCanvas.height = ih;
+    var sctx = silCanvas.getContext('2d');
+    sctx.drawImage(srcImg, 0, 0);
+    sctx.globalCompositeOperation = 'source-in';
+    sctx.fillStyle = EDGE;
+    sctx.fillRect(0, 0, iw, ih);
+    var silTex = new THREE.CanvasTexture(silCanvas);
+
+    var renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+    renderer.setClearColor(0x000000, 0);
+    var scene = new THREE.Scene();
+    var camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+    var group = new THREE.Group();
+    scene.add(group);
+
+    var geo = new THREE.PlaneGeometry(aspect, 1);
+    var silMat = new THREE.MeshBasicMaterial({ map: silTex, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide });
+    var frontMat = new THREE.MeshBasicMaterial({ map: colorTex, transparent: true, alphaTest: 0.5, side: THREE.FrontSide });
+
+    var half = DEPTH / 2, step = DEPTH / (LAYERS - 1);
+    for (var i = 0; i < LAYERS; i++) {
+      var m = new THREE.Mesh(geo, silMat);
+      m.position.z = -half + i * step;
+      group.add(m);
+    }
+    var front = new THREE.Mesh(geo, frontMat);
+    front.position.z = half + step * 0.5;
+    group.add(front);
+
+    function resize() {
+      var w = canvas.clientWidth || 560, h = canvas.clientHeight || 372;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      var fitH = 1 * MARGIN, fitW = (aspect * MARGIN) / camera.aspect;
+      var fit = Math.max(fitH, fitW);
+      camera.position.set(0, 0, (fit / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+      camera.updateProjectionMatrix();
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    // Slow spin + drag to rotate.
+    var angle = 0, vel = 0.5, dragging = false, lastX = 0, last = performance.now();
+    canvas.style.touchAction = 'pan-y';
+    canvas.addEventListener('pointerdown', function (e) { dragging = true; lastX = e.clientX; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} });
+    canvas.addEventListener('pointermove', function (e) { if (!dragging) return; var dx = e.clientX - lastX; lastX = e.clientX; angle += dx * 0.01; vel = dx * 0.01 * 60; });
+    function endDrag() { dragging = false; }
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+
+    function frame(now) {
+      var dt = Math.min((now - last) / 1000, 0.05); last = now;
+      if (!dragging) {
+        vel += (0.5 - vel) * Math.min(dt * 1.5, 1); // ease back to the idle spin speed
+        angle += vel * dt;
+      }
+      group.rotation.y = angle;
+      renderer.render(scene, camera);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+    document.body.classList.add('has3d');
+  }
+
+  if (srcImg.complete && srcImg.naturalWidth) start(); else srcImg.addEventListener('load', start);
+})();
+</script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script>
     (() => {
