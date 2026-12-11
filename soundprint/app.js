@@ -595,15 +595,16 @@
       await SP.pause();
 
       try {
-        if (file.size > 20 * 1048576) {
+        const pdf = /\.pdf$/i.test(file.name) || file.type === 'application/pdf';
+        if (file.size > (pdf ? 200 : 20) * 1048576) {
           throw new Error(
             'This file is too large to be a SoundPrint image.'
           );
         }
 
-        const part = await SP.readPart(
+        for (const part of await SP.readParts(
           new Uint8Array(await file.arrayBuffer())
-        );
+        )) {
 
         if (!sets.has(part.hash)) {
           sets.set(part.hash, {
@@ -625,6 +626,7 @@
             sets.delete(part.hash);
             throw error;
           }
+        }
         }
       } catch (error) {
         $('problems').append(el('li', {
@@ -670,6 +672,25 @@
     showImported(files);
     processFiles(files);
   };
+
+
+  // Device files: the pickers have no type filter, so phones open their Files app and nothing is
+  // greyed out (downloads, WhatsApp and Drive files often carry no type). Each file is checked by
+  // its contents instead. On a computer, files can also be dragged onto the upload boxes.
+  for (const input of [$('audioInput'), $('imageInput')]) {
+    const box = input.closest('.drop');
+    if (!box) continue;
+    box.addEventListener('dragover', event => { event.preventDefault(); box.style.borderStyle = 'solid'; });
+    box.addEventListener('dragleave', () => { box.style.borderStyle = ''; });
+    box.addEventListener('drop', event => {
+      event.preventDefault();
+      box.style.borderStyle = '';
+      const files = event.dataTransfer && event.dataTransfer.files;
+      if (!files || !files.length) return;
+      try { input.files = files; } catch (_) { return; }
+      input.dispatchEvent(new Event('change'));
+    });
+  }
 
   $('reset').onclick = () => {
     sets.clear();

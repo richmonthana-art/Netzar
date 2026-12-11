@@ -1,5 +1,5 @@
 // Caches the whole app so it works with no connection. Change VERSION after editing any file.
-const VERSION = 'soundprint-v3';
+const VERSION = 'soundprint-v5';
 const FILES = ['./', 'index.html', 'style.css', 'format.js', 'encoder.js', 'decoder.js', 'app.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', event => {
