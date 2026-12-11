@@ -602,9 +602,10 @@
           );
         }
 
-        for (const part of await SP.readParts(
-          new Uint8Array(await file.arrayBuffer())
-        )) {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        // Works even if an older decoder.js is still cached on this device.
+        const found = SP.readParts ? await SP.readParts(bytes) : [await SP.readPart(bytes)];
+        for (const part of found) {
 
         if (!sets.has(part.hash)) {
           sets.set(part.hash, {
