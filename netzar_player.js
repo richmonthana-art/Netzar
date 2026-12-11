@@ -39,6 +39,7 @@
   }
 
   function play() {
+    if (ctx && ctx.state === 'suspended') ctx.resume();
     audio.play().catch(error => {
       if (error.name !== 'AbortError') say('Tap PLAY to start the audio.');
     });
@@ -128,6 +129,93 @@
     } catch (_) { /* The page in the frame cannot be read; the player still works. */ }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') showPanel(false); });
+
+
+  // ---- Sound effects: volume, repeat, bass boost, sustain and venue ----
+  // Each venue is a room sound: decay = echo length in seconds, wet = how much room you hear,
+  // lp = treble cut (Hz), bass = extra low end in dB, echo = slap-back delay in seconds.
+  const VENUES = {
+    off:     { decay: 0.4, wet: 0 },
+    home:    { decay: 0.7, wet: 0.16, lp: 16000 },
+    car:     { decay: 0.25, wet: 0.1, lp: 9000, bass: 5 },
+    concert: { decay: 2.2, wet: 0.3, lp: 12000 },
+    stadium: { decay: 4, wet: 0.42, lp: 8000, echo: 0.3 }
+  };
+  const KEY = 'netzar:player-fx';
+  let fx = { volume: 100, bass: 0, sustain: 0, venue: 'off', loop: false };
+  try { Object.assign(fx, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (_) {}
+  if (!VENUES[fx.venue]) fx.venue = 'off';
+  let ctx = null, n = null, irDecay = 0, irTimer = 0;
+
+  function impulse(seconds) {
+    const len = Math.max(1, Math.floor(ctx.sampleRate * seconds)), buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const d = buf.getChannelData(c);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    }
+    return buf;
+  }
+
+  // The Web Audio chain is built on the first tap, because browsers only allow sound after one.
+  function graph() {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      ctx = new AC();
+      n = {
+        src: ctx.createMediaElementSource(audio), bass: ctx.createBiquadFilter(), tone: ctx.createBiquadFilter(),
+        dry: ctx.createGain(), verb: ctx.createConvolver(), wet: ctx.createGain(),
+        echo: ctx.createDelay(1), echoGain: ctx.createGain(), limit: ctx.createDynamicsCompressor()
+      };
+    } catch (_) { ctx = null; return; }
+    n.bass.type = 'lowshelf'; n.bass.frequency.value = 110;
+    n.tone.type = 'lowpass'; n.tone.frequency.value = 20000;
+    n.limit.threshold.value = -3; n.limit.ratio.value = 12;
+    n.src.connect(n.bass).connect(n.tone);
+    n.tone.connect(n.dry).connect(n.limit);
+    n.tone.connect(n.verb).connect(n.wet).connect(n.limit);
+    n.tone.connect(n.echo).connect(n.echoGain).connect(n.limit);
+    n.limit.connect(ctx.destination);
+    applyFx();
+  }
+
+  function applyFx() {
+    const v = VENUES[fx.venue], sus = fx.sustain / 100;
+    audio.volume = fx.volume / 100;
+    audio.loop = fx.loop;
+    $('volume').value = fx.volume; $('volumeOut').textContent = fx.volume;
+    $('bass').value = fx.bass; $('bassOut').textContent = fx.bass + ' dB';
+    $('sustain').value = fx.sustain; $('sustainOut').textContent = fx.sustain;
+    $('repeat').setAttribute('aria-pressed', String(fx.loop));
+    document.querySelectorAll('#venues button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.venue === fx.venue)));
+    try { localStorage.setItem(KEY, JSON.stringify(fx)); } catch (_) {}
+    if (!ctx) return;
+    const t = ctx.currentTime, wet = Math.min(0.75, v.wet + sus * 0.35);
+    n.bass.gain.setTargetAtTime(fx.bass + (v.bass || 0), t, 0.05);
+    n.tone.frequency.setTargetAtTime(v.lp || 20000, t, 0.05);
+    n.wet.gain.setTargetAtTime(wet, t, 0.05);
+    n.dry.gain.setTargetAtTime(1 - wet * 0.45, t, 0.05);
+    n.echo.delayTime.value = v.echo || 0.3;
+    n.echoGain.gain.setTargetAtTime(v.echo ? 0.22 + sus * 0.15 : 0, t, 0.05);
+    // Sustain stretches the room's tail; rebuilding it is heavy, so wait until the slider settles.
+    const decay = v.decay * (1 + sus * 2.5);
+    if (Math.abs(decay - irDecay) > 0.05) {
+      clearTimeout(irTimer);
+      irTimer = setTimeout(() => { irDecay = decay; n.verb.buffer = impulse(decay); }, irDecay ? 150 : 0);
+    }
+  }
+
+  const setFx = (key, value) => { fx[key] = value; applyFx(); };
+  $('volume').oninput = () => setFx('volume', +$('volume').value);
+  $('bass').oninput = () => setFx('bass', +$('bass').value);
+  $('sustain').oninput = () => setFx('sustain', +$('sustain').value);
+  $('repeat').onclick = () => setFx('loop', !fx.loop);
+  $('venues').onclick = e => { const b = e.target.closest('button'); if (b) setFx('venue', b.dataset.venue); };
+  document.addEventListener('pointerdown', graph);
+  document.addEventListener('keydown', graph);
+  audio.addEventListener('play', () => { if (ctx && ctx.state === 'suspended') ctx.resume(); });
+  applyFx();
 
   ['play', 'pause', 'ended', 'timeupdate', 'durationchange', 'loadedmetadata'].forEach(type => audio.addEventListener(type, update));
 
